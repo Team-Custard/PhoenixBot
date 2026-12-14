@@ -35,7 +35,7 @@ const StatsGroup = createSlashGroup({
         const embed = new EmbedBuilder()
           .setTitle("About PhoenixBot")
           .setDescription(
-            `PhoenixBot is an open-source bot by SylveonDev that adds extended functionality to your account and your servers, and providing useful tools like translations and verification.\n\n` +
+            `PhoenixBot is an open-source bot by heatproshop that adds extended functionality to your account and your servers, and providing useful tools like translations and verification.\n\n` +
             `Uptime: Booted <t:${Math.floor((Date.now() - client.uptime) / 1000)}:R>\nServers: ${guilds}\nMembers: ${users}\nCluster: ${client.cluster?.id ?? 0}`,
           )
           .setThumbnail("https://phoenix.sylveondev.xyz/phoenixlogo.png")

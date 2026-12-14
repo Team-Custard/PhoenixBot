@@ -10,7 +10,7 @@ class DehoistCommand extends PhoenixCommand {
       name: "dehoist",
       aliases: ["dh"],
       description: "Moves a member using characters to hoist themselves to the bottom of the member list.",
-      examples: ["dehoist sylveondev"],
+      examples: ["dehoist heatproshop"],
       args: [{ name: "member", type: "member", required: true, description: "The member to dehoist" }],
       slash: { group: "mod" },
       cooldownDelay: 1_800_000,

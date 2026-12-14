@@ -10,7 +10,7 @@ class AvatarCommand extends PhoenixCommand {
       name: "avatar",
       aliases: ["av"],
       description: "Displays a user's avatar.",
-      examples: ["avatar", "avatar 763631377152999435", "avatar sylveondev --server"],
+      examples: ["avatar", "avatar 763631377152999435", "avatar heatproshop --server"],
       args: [
         { name: "user", type: "user", description: "Whose avatar to show (defaults to you)" },
         { name: "server", type: "boolean", aliases: ["guild"], description: "Show their server avatar instead" },

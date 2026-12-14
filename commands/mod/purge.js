@@ -19,7 +19,7 @@ class PurgeCommand extends PhoenixCommand {
       name: "clean",
       aliases: ["purge", "p", "clear"],
       description: "Bulk deletes messages in the channel.",
-      examples: ["purge 50", "purge user 20 sylveondev", "purge bots 30"],
+      examples: ["purge 50", "purge user 20 heatproshop", "purge bots 30"],
       subcommands: [
         { name: "all", description: "Deletes any message", args: [limitArg], run: "purgeAll", default: true },
         {

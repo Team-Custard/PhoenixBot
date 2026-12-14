@@ -10,7 +10,7 @@ class VerifyCommand extends PhoenixCommand {
       name: "verify",
       aliases: ["manualverify"],
       description: "Manually verifies a member. Verification itself is set up on the dashboard.",
-      examples: ["verify sylveondev Known member"],
+      examples: ["verify heatproshop Known member"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to verify" },
         { name: "reason", type: "string", rest: true, maxLength: 400, description: "Why they're being verified" },

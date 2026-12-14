@@ -18,7 +18,7 @@ class RoleCommand extends PhoenixCommand {
       name: "role",
       aliases: ["rolemod", "editrole"],
       description: "Adds or removes a member's role. The role whitelist is managed on the dashboard.",
-      examples: ["role add sylveondev member", "role remove sylveondev muted"],
+      examples: ["role add heatproshop member", "role remove heatproshop muted"],
       subcommands: [
         { name: "add", description: "Adds a role to a member", args: memberRoleArgs("give the role to"), run: "addRole" },
         { name: "remove", description: "Removes a role from a member", args: memberRoleArgs("take the role from"), run: "removeRole" },

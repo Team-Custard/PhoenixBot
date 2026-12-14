@@ -26,7 +26,7 @@ class LevelingCommand extends PhoenixCommand {
       name: "leveling",
       aliases: ["lvl", "level", "rank"],
       description: "Levels and the leaderboard. Leveling settings are on the dashboard.",
-      examples: ["rank", "rank sylveondev", "leveling leaderboard", "leveling set_level sylveondev 10"],
+      examples: ["rank", "rank heatproshop", "leveling leaderboard", "leveling set_level heatproshop 10"],
       subcommands: [
         {
           name: "rank",
