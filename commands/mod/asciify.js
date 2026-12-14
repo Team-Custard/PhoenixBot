@@ -11,7 +11,7 @@ class AsciifyCommand extends PhoenixCommand {
       name: "asciify",
       aliases: ["asc", "ascii", "decancer", "nofancyletters"],
       description: "Removes special characters from a member's nickname.",
-      examples: ["asciify sylveondev"],
+      examples: ["asciify heatproshop"],
       args: [{ name: "member", type: "member", required: true, description: "The member to clean up" }],
       slash: { group: "mod" },
       cooldownDelay: 1_800_000,

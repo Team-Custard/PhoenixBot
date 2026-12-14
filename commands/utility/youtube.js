@@ -13,7 +13,7 @@ class YoutubeCommand extends PhoenixCommand {
       name: "youtube",
       aliases: ["yt"],
       description: "Searches YouTube for a video or channel.",
-      examples: ["youtube never gonna give you up", "youtube channel sylveondev"],
+      examples: ["youtube never gonna give you up", "youtube channel heatproshop"],
       subcommands: [
         { name: "video", description: "Searches YouTube for a video", args: [queryArg], run: "searchVideo", default: true },
         { name: "channel", description: "Searches YouTube for a channel", args: [queryArg], run: "searchChannel" },

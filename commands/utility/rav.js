@@ -9,7 +9,7 @@ class RavCommand extends PhoenixCommand {
       name: "rav",
       aliases: ["reverseavatar", "reverseav"],
       description: "Searches for the source of a user's avatar. We call it rav because it sounds cool.",
-      examples: ["rav @sylveondev"],
+      examples: ["rav @heatproshop"],
       args: [{ name: "user", type: "user", required: true, description: "The user whose avatar to search" }],
       slash: { group: "utilities" },
       guildOnly: false,

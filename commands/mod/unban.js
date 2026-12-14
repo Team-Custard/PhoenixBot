@@ -13,7 +13,7 @@ class UnbanCommand extends PhoenixCommand {
       name: "unban",
       aliases: ["ub"],
       description: "Unbans a user.",
-      examples: ["unban sylveondev Appeal accepted"],
+      examples: ["unban heatproshop Appeal accepted"],
       args: [
         { name: "user", type: "user", required: true, description: "The user to unban" },
         common.reason(undefined, { enforce: false }),

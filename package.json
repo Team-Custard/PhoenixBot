@@ -10,6 +10,7 @@
     "lint:fix": "eslint . --fix",
     "prettier": "prettier . -w",
     "migrate": "node scripts/migrate-v2.js",
+    "import-levels": "node scripts/import-levels.js",
     "test": "node scripts/smoke-test.js",
     "build:web": "npm --prefix frontend install && npm --prefix frontend run build",
     "build:dashboard": "npm run build:web",

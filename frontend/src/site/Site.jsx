@@ -77,7 +77,7 @@ function Footer() {
           <img src="/phoenixlogo.png" alt="" width={44} height={44} />
           <div>
             <strong>PhoenixBot</strong>
-            <p>A Discord bot by SylveonDev and Team Custard. Not affiliated with Discord.</p>
+            <p>A Discord bot by heatproshop and Team Custard. Not affiliated with Discord.</p>
           </div>
         </div>
         <nav aria-label="Footer">

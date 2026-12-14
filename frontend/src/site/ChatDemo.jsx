@@ -76,12 +76,12 @@ const SCENES = [
     id: "moderation",
     label: "Moderation",
     steps: [
-      { who: "abby", command: "/mod warn", args: "member: bill11 reason: Being a raccoon", wait: 700 },
+      { who: "abby", command: "/mod warn", args: "member: bobby reason: Being a raccoon", wait: 700 },
       {
         who: "phoenix",
         reply: "abby",
         typing: 700,
-        body: <><span className="demo-ok">✔</span> Warned <strong>bill11</strong>, 3rd warning. User received a mute for this warning.</>,
+        body: <><span className="demo-ok">✔</span> Warned <strong>bobby</strong>, 3rd warning. User received a mute for this warning.</>,
       },
       {
         who: "phoenix",
@@ -91,7 +91,7 @@ const SCENES = [
           <div className="demo-embed" style={{ borderColor: "#f2545b" }}>
             <div className="demo-embed-title">Case 42 · Mute</div>
             <div className="demo-embed-grid">
-              <div><b>Offender</b>bill11</div>
+              <div><b>Offender</b>bobby</div>
               <div><b>Duration</b>1 hour</div>
               <div className="wide"><b>Reason</b>(Automod) Reached 3 active warnings.</div>
             </div>

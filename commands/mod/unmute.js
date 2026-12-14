@@ -13,7 +13,7 @@ class UnmuteCommand extends PhoenixCommand {
       name: "unmute",
       aliases: ["um"],
       description: "Unmutes a member.",
-      examples: ["unmute sylveondev Love ya"],
+      examples: ["unmute heatproshop Love ya"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to unmute" },
         common.reason(undefined, { enforce: false }),

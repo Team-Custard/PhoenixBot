@@ -20,7 +20,7 @@ class TimeforCommand extends PhoenixCommand {
       name: "timefor",
       aliases: ["tf", "time"],
       description: "Displays a user's local time (from their UserDB timezone).",
-      examples: ["timefor @sylveondev"],
+      examples: ["timefor @heatproshop"],
       args: [{ name: "user", type: "user", description: "Whose time to show (defaults to you)" }],
       contextMenus: [{
         name: "Time for user",
