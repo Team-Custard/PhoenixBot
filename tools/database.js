@@ -1,26 +1,34 @@
 const mongoose = require("mongoose");
 const { applySpeedGooseCacheLayer } = require("speedgoose");
 const { botmode } = require("./config");
+const { getRedisUrl } = require("./parseRedisUrl");
 const settings = require("./SettingsSchema");
 
 // Query logging is very noisy and slows everything down; only enable it outside prod
-// or when explicitly asked for.
+// or when explicitly asked to.
 mongoose.set("debug", process.env.MONGO_DEBUG === "true" || (botmode !== "prod" && process.env.MONGO_DEBUG !== "false"));
 
 let cacheLayer;
 
 const connect = async () => {
-  // The Redis query cache (speedgoose) has to be in place before the first query.
-  cacheLayer ??= applySpeedGooseCacheLayer(mongoose, { redisUri: process.env["redisurl"] })
+  // Resolve Redis settings once so BullMQ and the MongoDB cache use the same endpoint.
+  const redisUri = getRedisUrl();
+  cacheLayer ??= applySpeedGooseCacheLayer(mongoose, { redisUri })
     .then(() => console.log(`Success in connecting to redis.`))
-    .catch((err) => console.error(`Error in connecting to redis.`, err));
+    .catch((err) => {
+      console.error(`Error in connecting to redis.`, err);
+      throw err;
+    });
   await cacheLayer;
   try {
-    await mongoose.connect(process.env["mongourl"]);
+    const mongoUrl = process.env["mongourl"];
+    if (!mongoUrl) throw new Error("The mongourl environment variable is not set.");
+    await mongoose.connect(mongoUrl);
     console.log("Success in connecting to mongodb.");
   }
   catch (err) {
     console.error("Error in connecting to mongodb.", err);
+    throw err;
   }
 };
 
