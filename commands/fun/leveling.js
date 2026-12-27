@@ -1,5 +1,5 @@
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { PermissionFlagsBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { PaginatedMessage } = require("@sapphire/discord.js-utilities");
 const { emojibarv2 } = require("emoji-progressbar");
@@ -26,7 +26,7 @@ class LevelingCommand extends PhoenixCommand {
       name: "leveling",
       aliases: ["lvl", "level", "rank"],
       description: "Levels and the leaderboard. Leveling settings are on the dashboard.",
-      examples: ["rank", "rank sylveondev", "leveling leaderboard", "leveling set_level sylveondev 10"],
+      examples: ["rank", "rank heatproshop", "leveling leaderboard", "leveling set_level heatproshop 10"],
       subcommands: [
         {
           name: "rank",

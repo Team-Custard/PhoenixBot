@@ -1,6 +1,6 @@
 // Timed messages: posted in a channel every so often (set on the dashboard).
 // Every cluster checks once a minute for its own servers' timed messages that are due.
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 const { container } = require("@sapphire/framework");
 const ServerSettings = require("./SettingsSchema");
 const TimedState = require("./models/TimedState");

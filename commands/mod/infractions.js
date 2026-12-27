@@ -13,7 +13,7 @@ class InfractionsCommand extends PhoenixCommand {
       name: "infractions",
       aliases: ["inf", "cases", "warns"],
       description: "Displays a user's infractions.",
-      examples: ["infractions sylveondev", "infractions sylveondev warn --long"],
+      examples: ["infractions heatproshop", "infractions heatproshop warn --long"],
       args: [
         { name: "user", type: "user", required: true, description: "The user to check" },
         { name: "punishment", type: "string", description: "Only show one type of punishment, e.g. warn or ban" },

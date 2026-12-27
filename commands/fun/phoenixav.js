@@ -1,5 +1,5 @@
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { PermissionFlagsBits, AttachmentBuilder } = require("discord.js");
 const { BucketScope } = require("@sapphire/framework");
 const { PhoenixCommand } = require("../../tools/PhoenixCommand");

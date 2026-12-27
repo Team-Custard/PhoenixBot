@@ -4,6 +4,7 @@ const { peekSettings } = require("../tools/guildSettings");
 const { sendLog, logEmbed } = require("../tools/logging");
 const { parse } = require("../tools/textParser");
 const { emoji } = require("../tools/errorReporter");
+const codes = require("../tools/verificationCodes");
 
 // Checks the code typed into the verification form (see verify.js) and gives the
 // verified role. With verification logs on, this used to crash on every attempt
@@ -14,7 +15,8 @@ class VerifyModalHandler extends InteractionHandler {
   }
 
   parse(interaction) {
-    return interaction.customId.startsWith("verifyModal") ? this.some() : this.none();
+    // "verifyModal-<code>" is from forms opened before this version.
+    return interaction.customId === "verifyModal" || interaction.customId.startsWith("verifyModal-") ? this.some() : this.none();
   }
 
   async run(interaction) {
@@ -24,9 +26,12 @@ class VerifyModalHandler extends InteractionHandler {
     const settings = await peekSettings(guild.id);
     const log = (text) => sendLog(guild, "verification", { embeds: [logEmbed(member.user, text)] }, settings);
 
-    const code = interaction.customId.split("-")[1] ?? "";
     const typed = interaction.fields.getTextInputValue("verifyField");
-    if (typed.toLowerCase() !== code.toLowerCase()) {
+    const result = codes.check(guild.id, member.id, typed);
+    if (result === "expired") {
+      return interaction.editReply(`${emoji("error")} That code expired. Press the verify button again for a new one.`);
+    }
+    if (result !== "ok") {
       await log(`${member} failed verification.`);
       return interaction.editReply(`${emoji("error")} Invalid code specified.`);
     }

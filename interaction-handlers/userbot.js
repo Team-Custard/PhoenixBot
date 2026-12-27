@@ -1,3 +1,4 @@
+const { MessageFlags } = require("discord.js");
 const {
   InteractionHandler,
   InteractionHandlerTypes,
@@ -28,10 +29,10 @@ class MenuHandler extends InteractionHandler {
       if (!interaction.customId.endsWith(interaction.user.id)) {
         return interaction.reply({
           content: `Sorry, you can't use that button on messages you don't invoke.`,
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       }
-      await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const db = await UserDB.findById(interaction.user.id);
       if (!db) {
         return interaction.followUp(
@@ -58,7 +59,7 @@ class MenuHandler extends InteractionHandler {
           `Userapps are limited and cannot do most some things as server invited bots can however, full functionality is gained the bot would have to be invited.` +
           `To add a UserBot to your account, click \`add app\` button on the bot profile and click try it out. To remove the bot from your account, go to account settings, click authorized apps, and deauthorize the bot.` +
           `To learn more about Discord user bots, go to [Discord's support page](<https://support.discord.com/hc/en-us/articles/21334461140375-Using-Apps-on-Discord>).`,
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     }
   }

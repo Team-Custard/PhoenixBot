@@ -12,7 +12,7 @@ class ShadowbanCommand extends PhoenixCommand {
       name: "shadowban",
       aliases: ["shb", "banish"],
       description: "Shadowbans a member: removes their roles and gives them the shadowban role.",
-      examples: ["shadowban sylveondev Being sus"],
+      examples: ["shadowban heatproshop Being sus"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to shadowban" },
         common.reason(),

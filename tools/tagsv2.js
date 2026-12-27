@@ -1,6 +1,6 @@
 const { container } = require("@sapphire/framework");
 const { EmbedBuilder, Colors } = require("discord.js");
-const wait = require("timers/promises");
+const wait = require("node:timers/promises");
 
 /**
  * Parses {{text}} into readable stuff.
@@ -83,6 +83,7 @@ exports.exec = async (commands, message, fullarg, _context) => {
         switch (command[0]) {
           case 'send': {
             await message.reply({
+              allowedMentions: { parse: ["users"], repliedUser: false },
               content: (command[1] ? await parse(command[1], message.member, args) : ""),
               embeds: (embeds.length > 0 ? embeds : []),
               files: (images.length > 0 ? images : [])
@@ -112,7 +113,9 @@ exports.exec = async (commands, message, fullarg, _context) => {
                 for (let i = 0; i < fields.length; i++) {
                   const fieldVal = fields[i].split(';;');
                   embed.addFields({
-                    name: (await parse(fieldVal[0], message.member, args) || "none"), value: (await parse(fieldVal[1], message.member, args) || "none"), inline: (/true/).test(fieldVal[2])
+                    name: (await parse(fieldVal[0], message.member, args) || "none"),
+                    value: (await parse(fieldVal[1], message.member, args) || "none"),
+                    inline: (/true/).test(fieldVal[2]),
                   });
                 }
               }
@@ -138,8 +141,19 @@ if (!options.silent) {return message.reply(`${container.emojis.error} Command no
                   else {return;}
 }
               const contexto = { commandName: command[1] };
-              const argso = await cmd.messagePreParse(message, (command[2] ? parse(command[2], message.member, args) : ""), contexto);
-              cmd.messageRun(message, argso, contexto);
+              // A custom command runs other commands as the member who used it, so the
+              // command's own checks (permissions, disabled commands) still apply, and
+              // developer commands can never be run this way.
+              const restricted = (cmd.options.preconditions ?? []).some((p) => ["devCommand", "botModCommand"].includes(typeof p === "string" ? p : p?.name));
+              const checks = restricted ? null : await container.stores.get('preconditions').messageRun(message, cmd, contexto);
+              const ownChecks = checks?.isOk() ? await cmd.preconditions.messageRun(message, cmd, contexto) : null;
+              if (!ownChecks?.isOk()) {
+                if (!options.silent) await message.reply({ content: `${container.emojis.error} You can't use \`${command[1]}\` here.`, allowedMentions: { parse: [] } });
+                options.broken = true;
+                break;
+              }
+              const argso = await cmd.messagePreParse(message, (command[2] ? await parse(command[2], message.member, args) : ""), contexto);
+              await cmd.messageRun(message, argso, contexto);
               break;
           }
           /* case 'fetchimg': {

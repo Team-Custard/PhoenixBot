@@ -28,6 +28,9 @@ class UpdatesCommand extends PhoenixCommand {
 
   async run(ctx, { channel }) {
     await ctx.defer();
+    if (!ctx.memberCan(channel, [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageWebhooks])) {
+      return ctx.reply(`${emoji("error")} You need **Manage Webhooks** in ${channel} to send announcements there.`);
+    }
     const news = await this.container.client.channels.fetch(ANNOUNCEMENT_CHANNEL);
     await news.addFollower(channel, `(${ctx.user.username}) Subscribing to bot announcements.`);
     return ctx.reply(`${emoji("success")} Phoenix announcements are now being sent to ${channel}.`);

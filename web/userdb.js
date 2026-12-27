@@ -1,6 +1,6 @@
 // UserDB settings on the website (/userdb). Only needs a login, not a server.
 const express = require("express");
-const moment = require("moment-timezone");
+const { isTimeZone } = require("../tools/timezones");
 
 const router = express.Router();
 
@@ -77,7 +77,7 @@ router.put("/userdb", wrap(async (req, res) => {
   const UserDB = model();
   const body = req.body ?? {};
   const timezone = text(body.timezone, 64, "Time zone", "timezone");
-  if (timezone && !moment.tz.zone(timezone)) throw new UserdbError("That time zone isn't one Phoenix knows. Pick one from the list.", "timezone");
+  if (timezone && !isTimeZone(timezone)) throw new UserdbError("That time zone isn't one Phoenix knows. Pick one from the list.", "timezone");
   const update = {
     timezone,
     pronouns: text(body.pronouns, 40, "Pronouns", "pronouns"),

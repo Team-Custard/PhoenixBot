@@ -6,8 +6,7 @@
 //   { name, resolvedId, items: [{ id, kind: "upload"|"post", title, link, thumbnail }],
 //     live: { id, title, link, thumbnail, game } | null | undefined }
 // `live` undefined means the platform doesn't do live streams (or can't tell).
-const dns = require("node:dns").promises;
-const net = require("node:net");
+const { fetchPublic, privateAddress, PublicFetchError } = require("../publicFetch");
 const { request, getJson, getText } = require("../http");
 const { parseFeed } = require("./feedParser");
 
@@ -286,75 +285,18 @@ const rss = {
   },
 };
 
-/** Whether an IP address is on the bot's own machine or a private network. */
-function privateAddress(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
-  }
-  const lower = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  // IPv4 inside IPv6 (::ffff:10.0.0.1, ::10.0.0.1, NAT64 64:ff9b::10.0.0.1).
-  const embedded = /^(?:::ffff:|::|64:ff9b::)(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-  if (embedded) return privateAddress(embedded[1]);
-  if (lower.startsWith("64:ff9b:")) return true;
-  return lower === "::1" || lower === "::" || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower) || /^::ffff:/.test(lower);
-}
-
-/** DNS lookup for feed requests that refuses private addresses, checked as the connection is made. */
-function publicLookup(hostname, options, callback) {
-  dns.lookup(hostname, { ...options, all: true }).then((addresses) => {
-    if (!addresses.length || addresses.some((a) => privateAddress(a.address))) {
-      callback(Object.assign(new AccountError("That feed's address isn't allowed."), { code: "EPRIVATE" }));
-      return;
-    }
-    if (options?.all) callback(null, addresses);
-    else callback(null, addresses[0].address, addresses[0].family);
-  }, (err) => callback(err));
-}
-
-let feedAgent = null;
-const MAX_FEED_BYTES = 2 * 1024 * 1024;
-
 /**
- * Fetches a feed someone typed in, refusing addresses on the bot's own network (the
- * address is checked when connecting, also after redirects), and at most 2 MB of it.
+ * Fetches a feed someone typed in, refusing addresses on the bot's own network (see
+ * tools/publicFetch.js), and at most 2 MB of it.
  */
 async function fetchPublicText(link, options = {}) {
-  const { Agent, fetch: undiciFetch } = require("undici");
-  feedAgent ??= new Agent({ connect: { lookup: publicLookup } });
-  let url = new URL(link);
-  for (let hop = 0; hop < 4; hop++) {
-    if (url.protocol !== "https:" && url.protocol !== "http:") throw new AccountError("Feeds have to be http or https links.");
-    // Addresses typed as numbers skip DNS, so check those here.
-    if (net.isIP(url.hostname.replace(/^\[|\]$/g, "")) && privateAddress(url.hostname)) throw new AccountError("That feed's address isn't allowed.");
-    const response = await undiciFetch(url.href, {
-      dispatcher: feedAgent,
-      redirect: "manual",
-      headers: { "User-Agent": "PhoenixBot (https://phoenix.sylveondev.xyz)", ...(options.headers ?? {}) },
-      signal: AbortSignal.timeout(15_000),
-    }).catch((err) => {
-      throw err.cause instanceof AccountError ? err.cause : err;
-    });
-    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
-      await response.body?.cancel().catch(() => undefined);
-      url = new URL(response.headers.get("location"), url);
-      continue;
-    }
-    if (!response.ok) throw Object.assign(new Error(`Request failed: ${response.status}`), { status: response.status });
-    // Read at most 2 MB.
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of response.body) {
-      size += chunk.length;
-      if (size > MAX_FEED_BYTES) {
-        await response.body.cancel().catch(() => undefined);
-        throw new AccountError("That feed is too big (over 2 MB).");
-      }
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks).toString("utf8");
+  try {
+    const { buffer } = await fetchPublic(link, { maxBytes: 2 * 1024 * 1024, headers: options.headers });
+    return buffer.toString("utf8");
   }
-  throw new AccountError("That feed redirects too many times.");
+  catch (err) {
+    throw err instanceof PublicFetchError ? new AccountError(err.message.replace(/^That (address|file|link)/, "That feed's $1").replace("feed's file", "feed").replace("feed's link", "feed")) : err;
+  }
 }
 
 const PROVIDERS = { youtube, twitch, bluesky, x, reddit, rss };

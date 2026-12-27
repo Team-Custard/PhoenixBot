@@ -568,6 +568,144 @@ No new packages. Run `npm test` and `npm run build:web`, then restart. New
 collections (`countingstates`, `notificationfeeds`) are created automatically. For
 Twitch and X notifications, add the keys above to `.env` (see `example.env`).
 
+## Part seven: dependencies brought up to date
+
+Merged `main` first (the Redis URL / host and port settings from pull request #20,
+and `scripts/import-levels.js`), then updated every package to its latest version,
+except where noted.
+
+| Package | Before | Now | Notes |
+| --- | --- | --- | --- |
+| discord.js | 14.24 | 14.29 | Ephemeral replies use `flags: MessageFlags.Ephemeral` (the `ephemeral` option is deprecated). |
+| @sapphire/framework | 5.4 | 5.5.1 | Latest 5.x. See "Held back" below. |
+| mongoose | 8.19 | 9.13 | `findOneAndUpdate` uses `returnDocument: "after"` instead of the deprecated `new: true`. |
+| speedgoose | 2.1 | 2.6 | Needs Mongoose 9. |
+| express | 4.21 | 5.3 | Catch-all route is `/{*path}`; the avatar/banner route no longer uses a regex path; a busy port is logged instead of crashing. |
+| undici | 6.22 | 8.14 | Needs Node 22.19 or newer. |
+| discord-hybrid-sharding | 2.2 | 3.0 | No code changes needed. |
+| deepl-node | 1.22 | 2.2 | `Translator` is now `DeepLClient`. |
+| @google-cloud/translate | 8.5 | 10.4 | Same v2 API. |
+| @napi-rs/canvas | 0.1.82 | 1.2 | canvacord is pointed at the same copy (one canvas instead of two). |
+| pretty-ms | Team Custard fork | 10.0 | The fork existed to make it loadable from CommonJS; Node can now `require()` ES modules. |
+| eslint | 8.57 | 10.17 | `eslint.config.js` replaces `.eslintrc.json`, same rules; formatting rules come from `@stylistic/eslint-plugin`. |
+| prettier, esbuild, react | | latest | Website rebuilt. |
+
+Removed:
+
+- `dotenv`: Node's built-in `process.loadEnvFile()` reads `.env` (`tools/env.js`). Same
+  behavior: variables already set in the environment win, and a missing `.env` is fine.
+- `moment-timezone`: `tools/timezones.js` uses `Intl`, which has the same time zone
+  database. Same output for `/userdb timefor` and `/api/timefor`.
+- `youtube-search`: unmaintained, and it pulled in an old axios with known security
+  problems. `/youtube` calls the YouTube Data API directly with the same `googlekey`.
+- `nodemon`: `npm run dev` uses `node --watch`.
+- Unused: `bullmq` (the scheduled tasks plugin brings its own), `@sapphire/plugin-subcommands`,
+  `discord-perms-array` and `languagedetect`.
+
+Also: built-in modules are required as `node:fs` and so on, `engines` asks for Node
+22.19 or newer, and the website has a `package-lock.json` now.
+
+### Held back
+
+- **Sapphire framework 6** (and `@sapphire/discord.js-utilities` 8, which goes with it)
+  came out on December 5. It only ships as an ES module, so every file in the bot would
+  have to move from `require` to `import`, and it needs Node 24. More importantly, the
+  Sapphire plugins Phoenix uses (scheduled tasks and HMR) haven't been released for it
+  yet. The code no longer uses anything Sapphire 6 removed, so the move is ready when
+  the plugins are.
+
+### Known advisories left
+
+`npm audit` still lists two moderate ones that can't be fixed from here:
+
+- `file-type` inside canvacord (a hang on a malformed ASF video file). Rank card
+  backgrounds are checked to be PNGs on upload, so a video never reaches it.
+- `cron-parser` inside the scheduled tasks plugin's own BullMQ (very long cron
+  patterns). Phoenix doesn't schedule anything with cron patterns from users.
+
+### Deploying part seven
+
+1. Update Node.js to 24 (22.19 is the minimum).
+2. Delete `node_modules` and run `npm install`: most packages changed, and the old
+   pretty-ms came from GitHub.
+3. `npm test`, then restart. The website build is committed, so `npm run build:web` is
+   only needed if you change `frontend/src`.
+
+## Part eight: security review
+
+A pass over the dependencies and the bot's own code. Each fix has a test.
+
+### Dashboard: nobody can hand out more than they have
+
+The dashboard only needs Manage Server, which in Discord doesn't let someone give out
+roles, ban people or post where they can't. Phoenix now follows the same rules for
+everyone except the server owner and administrators (`web/privilege.js`):
+
+- **Roles:** a role set up to be handed out (role menus, verified and unverified
+  roles, level rewards, mute and shadowban roles, the counting role, the role command
+  whitelist) must be below your highest role and have no permission you don't have.
+  Before, someone with Manage Server could put an admin role in a role menu and pick
+  it.
+- **Permission overrides:** you can only let other roles use commands you can use
+  yourself (someone without Ban Members can't give a role `/mod ban`).
+- **Channels:** posting a role menu, the verification panel, the honeypot warning or
+  an embed, and picking the channel for welcome, goodbye, level up, starboard,
+  notification, timed and sticky messages, only works in channels where you can send
+  messages.
+- Settings someone else already set up stay as they are when you save the page.
+
+### Bot
+
+- **Pings:** by default Phoenix's messages only ping users. @everyone, @here and role
+  pings happen only where a feature allows them on purpose (notifications pinging a
+  role). Members could get `@everyone` into replies through tag arguments, names and
+  custom commands.
+- **Command permissions** count channel overrides: someone denied Manage Messages in
+  one channel can't purge it through Phoenix. `echo`, `lockdown channel`, `slowmode`
+  and `updates` check the member's permissions in the channel they name, and `echo`
+  only pings @everyone for someone allowed to.
+- **Role menus** only give roles that are in the menu now (an old posted menu could
+  still hand out a role taken out of it), and add or remove just those roles instead of
+  rewriting all of the member's roles.
+- **Verification:** the code stays on the bot (15 minutes, works once). It used to
+  travel in the form's id, where a self-bot could read it or send a form with its own.
+- **Custom commands** (the old `$[[exec|...]]` ones still in some servers' data) run
+  other commands with those commands' own checks, and never developer commands. Before,
+  `exec` skipped every check, including the one that keeps `eval` developer-only.
+- **`/addemoji`** downloads the image itself, refusing links to the bot's own machine or
+  network (`tools/publicFetch.js`, shared with RSS feeds) and files over 256 KB. Welcome
+  cards only load avatars from Discord's CDN.
+- **Secrets** (the token, keys and database URLs from `.env`) are removed from error
+  messages, the error webhook and `eval` output (`tools/redact.js`).
+
+### Website
+
+- `/api/utilities/activate` accepted requests with no key when `UTILSPUBKEY` wasn't
+  set, which switched utilities on for any server. It now needs the key, compared in
+  constant time.
+- Security headers: a Content Security Policy (only the site's own scripts), HSTS,
+  Permissions-Policy and Cross-Origin-Opener-Policy. Checked in Chrome on every page.
+- The HTTPS redirect uses the configured site address instead of the request's Host
+  header. A malformed cookie no longer causes an error. Another site can't log people
+  out by linking to `/dash/logout`. Checking a server you can't manage asks Discord
+  at most every 10 seconds.
+
+### Dependencies
+
+`npm audit` for the website: 0. For the bot, the `file-type` advisory is fixed:
+canvacord's old `file-type` is swapped for a small adapter (`vendor/canvacord-file-type`)
+that uses the current, fixed version. What's left is `cron-parser` inside the
+scheduled tasks plugin's own BullMQ (3 entries for the one issue). It only affects cron
+patterns, and Phoenix's tasks use plain delays, so it can't be reached. It goes away
+when the plugin updates BullMQ.
+
+The git history (all branches) has no tokens, keys or passwords in it.
+
+### Deploying part eight
+
+`npm install` (the canvacord adapter), `npm test`, restart. Members who had the
+verification form open when you restart press the button again.
+
 ## Things to check after deploying
 
 - **Logging:** log a message edit and delete, a ban and a role change, and check
@@ -615,3 +753,8 @@ Twitch and X notifications, add the keys above to `.env` (see `example.env`).
   status panel says they were found.
 - **Status emojis:** pick a success emoji on the General page and run a command.
 - **Startup:** look for the "[commands]" line saying which unused commands were removed.
+- **After part seven:** `/youtube video` and `/userdb timefor`, translate a message
+  with DeepL, and change a setting on the dashboard.
+- **After part eight:** with a moderator account that has Manage Server but isn't an
+  admin, try putting a role above theirs in a role menu (it should be refused), and
+  verify with a test account.

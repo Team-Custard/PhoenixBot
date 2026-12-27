@@ -11,7 +11,7 @@ class RanCommand extends PhoenixCommand {
       name: "ran",
       aliases: ["reversebanner", "reversean"],
       description: "Searches for the source of a user's banner. We call it ran because it sounds cool.",
-      examples: ["ran @sylveondev"],
+      examples: ["ran @heatproshop"],
       args: [{ name: "user", type: "user", required: true, description: "The user whose banner to search" }],
       slash: { group: "utilities" },
       guildOnly: false,

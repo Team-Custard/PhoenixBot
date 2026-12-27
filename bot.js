@@ -1,9 +1,9 @@
 // Entry point for a single bot cluster. Spawned by index.js through the
 // discord-hybrid-sharding ClusterManager (or required directly in custom mode).
-require("dotenv").config();
+require("./tools/env");
 
-const fs = require("fs");
-const { fork } = require("child_process");
+const fs = require("node:fs");
+const { fork } = require("node:child_process");
 const { botmode, settings, token } = require("./tools/config");
 
 require("./tools/database").connect();

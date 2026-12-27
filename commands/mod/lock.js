@@ -42,6 +42,9 @@ class LockCommand extends PhoenixCommand {
 
   async lockChannel(ctx, { channel }) {
     const target = channel ?? ctx.channel;
+    if (!ctx.memberCan(target, [PermissionFlagsBits.ManageChannels])) {
+      return ctx.reply(`${emoji("error")} You need **Manage Channels** in ${target} to lock it.`);
+    }
     const everyone = ctx.guild.roles.everyone;
     if (!target.permissionsFor(everyone).has(PermissionFlagsBits.SendMessages)) {
       return ctx.reply(`${emoji("error")} This channel is already locked.`);

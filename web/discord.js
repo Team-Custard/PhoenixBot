@@ -15,6 +15,7 @@ const presenceCache = new TtlCache(5 * 60_000, 50_000);
 const premiumCache = new TtlCache(5 * 60_000);
 const userCache = new TtlCache(60 * 60_000, 20_000);
 const automodCache = new TtlCache(30_000);
+const memberCache = new TtlCache(30_000, 20_000);
 let applicationId = null;
 
 const redirectUri = () => `${dashboard.baseUrl}/dash/login`;
@@ -121,6 +122,11 @@ function getAutomodRules(guildId) {
 /** A user's public profile (cached for an hour). */
 function getUser(userId) {
   return userCache.wrap(userId, () => rest.get(Routes.user(userId)).catch(() => null));
+}
+
+/** A member of a server (their roles), or null if they aren't in it. Cached briefly. */
+function getMember(guildId, userId) {
+  return memberCache.wrap(`${guildId}:${userId}`, () => rest.get(Routes.guildMember(guildId, userId)).catch(() => null));
 }
 
 async function getBotMember(guildId) {
@@ -241,6 +247,7 @@ module.exports = {
   getChannels,
   getRoles,
   getBotMember,
+  getMember,
   getUser,
   getAutomodRules,
   getApplicationId,

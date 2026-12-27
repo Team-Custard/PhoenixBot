@@ -10,7 +10,7 @@ class PronounsCommand extends PhoenixCommand {
       name: "pronouns",
       aliases: ["pronoun"],
       description: "Displays a user's pronouns (from UserDB).",
-      examples: ["pronouns @sylveondev"],
+      examples: ["pronouns @heatproshop"],
       args: [{ name: "user", type: "user", description: "Whose pronouns to show (defaults to you)" }],
       slash: { group: "userdb" },
       guildOnly: false,

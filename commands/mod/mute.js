@@ -13,7 +13,7 @@ class MuteCommand extends PhoenixCommand {
       name: "mute",
       aliases: ["m", "timeout", "silence"],
       description: "Mutes a member. Up to 28 days uses a timeout; longer or no duration uses the mute role.",
-      examples: ["mute sylveondev 2h Being cool"],
+      examples: ["mute heatproshop 2h Being cool"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to mute" },
         common.duration("How long to mute for (max 28 days for timeouts). Leave empty to use the mute role"),

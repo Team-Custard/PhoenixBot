@@ -8,7 +8,8 @@ const getRedisUrl = () => {
     let url;
     try {
       url = new URL(raw.trim());
-    } catch {
+    }
+    catch {
       throw new Error("The redisurl environment variable is not a valid Redis URL.");
     }
     if (!["redis:", "rediss:"].includes(url.protocol) || !url.hostname) {

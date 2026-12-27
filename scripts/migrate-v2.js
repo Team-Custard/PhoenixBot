@@ -11,7 +11,7 @@
 //
 // It uses the collections for the bot mode in config.json (prod/custom or dev/test),
 // so run it once per mode you use. Safe to run more than once.
-require("dotenv").config();
+require("../tools/env");
 const mongoose = require("mongoose");
 
 const dryRun = process.argv.includes("--dry-run");

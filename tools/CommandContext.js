@@ -104,8 +104,7 @@ class CommandContext {
       return interaction.followUp(withFlags);
     }
 
-    // eslint-disable-next-line no-unused-vars
-    const { ephemeral, ...rest } = options;
+    const { ephemeral: _ephemeral, ...rest } = options;
     const withNotice = this._appendDeprecationNotice(rest);
     if (!this._replied) {
       this._replied = true;
@@ -117,8 +116,7 @@ class CommandContext {
   /** Edits the first reply (slash) — for prefix commands, pass the message returned by reply(). */
   async editReply(payload, sentMessage) {
     const options = normalize(payload);
-    // eslint-disable-next-line no-unused-vars
-    const { ephemeral, ...rest } = options;
+    const { ephemeral: _ephemeral, ...rest } = options;
     if (this.isSlash) return this.interaction.editReply(rest);
     return sentMessage?.edit(rest);
   }
@@ -126,6 +124,17 @@ class CommandContext {
   /** Sends an error reply (ephemeral for slash commands). */
   error(text) {
     return this.reply({ content: text, ephemeral: true, allowedMentions: { parse: [] } });
+  }
+
+  /**
+   * Whether the member running the command has these permissions in a channel (for
+   * commands that act on a channel other than the one they're used in).
+   * @param {import("discord.js").GuildChannel} channel
+   * @param {bigint[]} permissions
+   */
+  memberCan(channel, permissions) {
+    if (!this.member || !channel?.permissionsFor) return false;
+    return channel.permissionsFor(this.member)?.has(permissions) ?? false;
   }
 
   /** The slash command a prefix user should switch to, e.g. "</mod ban:123>". */

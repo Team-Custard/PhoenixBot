@@ -1,7 +1,7 @@
 const { PhoenixCommand } = require("../../tools/PhoenixCommand");
 const { SAVED_LIMIT, fromDiscordEmbed } = require("../../tools/embeds");
 const serverSettings = require("../../tools/SettingsSchema");
-const { PermissionFlagsBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
+const { PermissionFlagsBits, EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder, ButtonStyle, ComponentType, ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags } = require("discord.js");
 
 class EmbedCommand extends PhoenixCommand {
   constructor(context, options) {
@@ -112,7 +112,7 @@ class EmbedCommand extends PhoenixCommand {
       return data;
     };
 
-    interaction.reply({ embeds: [embed], components: [actionRowA, actionRowB, actionRowC], ephemeral: true });
+    interaction.reply({ embeds: [embed], components: [actionRowA, actionRowB, actionRowC], flags: MessageFlags.Ephemeral });
     const message = await interaction.fetchReply();
     const collector = message.createMessageComponentCollector({ filter: (i) => i.user.id == interaction.user.id, componentType: ComponentType.Button, time: 7_200_000 });
 
@@ -159,7 +159,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing author embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedTitle") {
@@ -195,7 +195,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing title embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedFooter") {
@@ -240,7 +240,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing footer embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedImages") {
@@ -276,7 +276,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing images embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedDescription") {
@@ -303,11 +303,11 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing description embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedAddField") {
-        if (embed.data.fields?.length == 12) return collected.reply({ ephemeral: true, content: `Too many fields! You can only have up to 12 fields.` });
+        if (embed.data.fields?.length == 12) return collected.reply({ flags: MessageFlags.Ephemeral, content: `Too many fields! You can only have up to 12 fields.` });
         const modal = new ModalBuilder()
         .setCustomId("ModalAddField")
         .setTitle("Embed Builder")
@@ -348,7 +348,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing add field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedEditField") {
@@ -405,7 +405,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing edit field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedRemoveField") {
@@ -433,7 +433,7 @@ class EmbedCommand extends PhoenixCommand {
         }
         catch (err) {
           console.error('Error executing delete field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedSave") {
@@ -453,14 +453,14 @@ class EmbedCommand extends PhoenixCommand {
         try {
           await collected.showModal(modal);
           const modalResponse = await collected.awaitModalSubmit({ filter: (i) => (i.customId == "ModalSave" && i.user.id == interaction.user.id), time: 900_000 });
-          await modalResponse.deferReply({ ephemeral: true });
+          await modalResponse.deferReply({ flags: MessageFlags.Ephemeral });
           const db = await serverSettings.findById(interaction.guild.id).cacheQuery();
           const name = modalResponse.fields.getTextInputValue("ModalNameField");
           const existing = db.embeds.findIndex(e => e.name == name);
           const premiumCheck = await require("../../tools/premiumCheck")(interaction.guild);
           const limit = premiumCheck ? SAVED_LIMIT.premium : SAVED_LIMIT.free;
           if (existing === -1 && db.embeds.length >= limit) {
-            return modalResponse.followUp({ content: `Too many embeds. You can save up to ${SAVED_LIMIT.free} embeds, ${SAVED_LIMIT.premium} with Plus.`, ephemeral: true });
+            return modalResponse.followUp({ content: `Too many embeds. You can save up to ${SAVED_LIMIT.free} embeds, ${SAVED_LIMIT.premium} with Plus.`, flags: MessageFlags.Ephemeral });
           }
           // fromDiscordEmbed turns the builder's ISO timestamp into the number the
           // database expects; saving used to fail whenever a timestamp was set.
@@ -468,11 +468,11 @@ class EmbedCommand extends PhoenixCommand {
           if (existing === -1) db.embeds.push(saved);
           else db.embeds[existing] = saved;
           await db.save();
-          modalResponse.followUp({ content: `${existing === -1 ? "Saved" : "Updated"}! There's now ${db.embeds.length} / ${limit} embeds.`, ephemeral: true });
+          modalResponse.followUp({ content: `${existing === -1 ? "Saved" : "Updated"}! There's now ${db.embeds.length} / ${limit} embeds.`, flags: MessageFlags.Ephemeral });
         }
         catch (err) {
           console.error('Error executing delete field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedLoad") {
@@ -492,7 +492,7 @@ class EmbedCommand extends PhoenixCommand {
         try {
           await collected.showModal(modal);
           const modalResponse = await collected.awaitModalSubmit({ filter: (i) => (i.customId == "ModalLoad" && i.user.id == interaction.user.id), time: 900_000 });
-          await modalResponse.deferReply({ ephemeral: true });
+          await modalResponse.deferReply({ flags: MessageFlags.Ephemeral });
           const db = await serverSettings.findById(interaction.guild.id).cacheQuery();
           const embeddb = db.embeds.find(e => e.name == modalResponse.fields.getTextInputValue("ModalNameField"));
           if (embeddb) {
@@ -514,14 +514,14 @@ class EmbedCommand extends PhoenixCommand {
             })
             .setTimestamp(embeddb.data.timestamp || null)
             .setColor(embeddb.data.color ?? Colors.Orange);
-            modalResponse.followUp({ content: `Embed loaded.`, ephemeral: true });
+            modalResponse.followUp({ content: `Embed loaded.`, flags: MessageFlags.Ephemeral });
             await interaction.editReply({ embeds: [embed], components: [actionRowA, actionRowB, actionRowC] });
         }
- else {modalResponse.followUp({ content: `That embed doesn't exist.`, ephemeral: true });}
+ else {modalResponse.followUp({ content: `That embed doesn't exist.`, flags: MessageFlags.Ephemeral });}
         }
         catch (err) {
           console.error('Error executing delete field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedDelete") {
@@ -541,37 +541,37 @@ class EmbedCommand extends PhoenixCommand {
         try {
           await collected.showModal(modal);
           const modalResponse = await collected.awaitModalSubmit({ filter: (i) => (i.customId == "ModalDelete" && i.user.id == interaction.user.id), time: 900_000 });
-          await modalResponse.deferReply({ ephemeral: true });
+          await modalResponse.deferReply({ flags: MessageFlags.Ephemeral });
           const db = await serverSettings.findById(interaction.guild.id).cacheQuery();
           const embeddb = db.embeds.find(e => e.name == modalResponse.fields.getTextInputValue("ModalNameField"));
           const { embedUsers, describeUsers } = require("../../tools/embeds");
           const users = embeddb ? embedUsers(db, embeddb.name) : [];
           if (users.length) {
-            return modalResponse.followUp({ content: `${this.container.emojis.error} That embed is used by ${describeUsers(users)}. Remove it from those on the dashboard first.`, ephemeral: true });
+            return modalResponse.followUp({ content: `${this.container.emojis.error} That embed is used by ${describeUsers(users)}. Remove it from those on the dashboard first.`, flags: MessageFlags.Ephemeral });
           }
           if (embeddb) {
             db.embeds.splice(db.embeds.findIndex(e => e.name == modalResponse.fields.getTextInputValue("ModalNameField")), 1);
             // This used to never save, so deleted embeds came back.
             await db.save();
             const premiumCheck = await require("../../tools/premiumCheck")(interaction.guild);
-            modalResponse.followUp({ content: `Deleted. There's now ${db.embeds.length} / ${premiumCheck ? SAVED_LIMIT.premium : SAVED_LIMIT.free} embeds.`, ephemeral: true });
+            modalResponse.followUp({ content: `Deleted. There's now ${db.embeds.length} / ${premiumCheck ? SAVED_LIMIT.premium : SAVED_LIMIT.free} embeds.`, flags: MessageFlags.Ephemeral });
         }
- else {modalResponse.followUp({ content: `That embed doesn't exist.`, ephemeral: true });}
+ else {modalResponse.followUp({ content: `That embed doesn't exist.`, flags: MessageFlags.Ephemeral });}
         }
         catch (err) {
           console.error('Error executing delete field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
       if (collected.customId == "EmbedList") {
         try {
           const db = await serverSettings.findById(interaction.guild.id).cacheQuery();
           const premiumCheck = await require("../../tools/premiumCheck")(interaction.guild);
-          await collected.reply({ content: `There are ${db.embeds.length} / ${premiumCheck ? SAVED_LIMIT.premium : SAVED_LIMIT.free} embeds registered in this server.\n\n### Embeds:\n${db.embeds.map(e => `\`${e.name}\``)}`, ephemeral: true });
+          await collected.reply({ content: `There are ${db.embeds.length} / ${premiumCheck ? SAVED_LIMIT.premium : SAVED_LIMIT.free} embeds registered in this server.\n\n### Embeds:\n${db.embeds.map(e => `\`${e.name}\``)}`, flags: MessageFlags.Ephemeral });
         }
         catch (err) {
           console.error('Error executing delete field embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         }
       }
 
@@ -580,7 +580,7 @@ class EmbedCommand extends PhoenixCommand {
         const { toDiscordEmbed, isEmptyEmbed } = require("../../tools/embeds");
         const filled = renderEmbed(withRawUrls(fromDiscordEmbed(embed.toJSON())), previewCtx);
         if (isEmptyEmbed(filled)) {
-          return collected.reply({ content: `${this.container.emojis.error} The embed is empty once its placeholders are filled in.`, ephemeral: true });
+          return collected.reply({ content: `${this.container.emojis.error} The embed is empty once its placeholders are filled in.`, flags: MessageFlags.Ephemeral });
         }
         await message.channel.send({ embeds: [toDiscordEmbed(filled)], allowedMentions: { parse: [] } }).then(async () => {
           await collector.dispose(interaction);
@@ -588,7 +588,7 @@ class EmbedCommand extends PhoenixCommand {
         })
         .catch((err) => {
           console.error('Error executing send embed. ', err);
-          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+          interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
         });
       }
     });

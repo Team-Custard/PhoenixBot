@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const express = require("express");
 const UserDB = require("../tools/UserDB");
 const serverSettings = require("../tools/SettingsSchema");
@@ -47,9 +48,11 @@ router.post("/api/utilities/activate",
    * @param {Response} res
    */
   async function(req, res) {
-    const pubkey = req.body.pubkey;
-    const serverid = req.body.server;
-    if (pubkey !== process.env["UTILSPUBKEY"]) return res.status(400).send(`The public key for your extension is invalid. Unfortunately you cannot use custom extension self hosts with Phoenix yet, however it is planned soon. Join the [Phoenix support server](https://discord.gg/PnUYnBbxER ) for more info on that`);
+    const pubkey = req.body?.pubkey;
+    const serverid = req.body?.server;
+    // Without UTILSPUBKEY set, a request with no key used to match "undefined" and
+    // could switch utilities on for any server.
+    if (!sameSecret(pubkey, process.env["UTILSPUBKEY"])) return res.status(400).send(`The public key for your extension is invalid. Unfortunately you cannot use custom extension self hosts with Phoenix yet, however it is planned soon. Join the [Phoenix support server](https://discord.gg/PnUYnBbxER ) for more info on that`);
     const guild = await require("../web/discord").getGuild(String(serverid)).catch(() => null);
     if (!guild) {
       return res.status(400).send(`The selected bot is not in the server. Make sure you selected the right branch`);
@@ -69,6 +72,14 @@ router.post("/api/utilities/activate",
 
 });
 
+/** Compares a key from a request with the expected one in constant time. */
+function sameSecret(given, expected) {
+  if (typeof given !== "string" || typeof expected !== "string" || !expected) return false;
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 router.get("/api/timefor/:id", async function(req, res) {
   const member = req.params.id;
   const usersettings = await UserDB.findById(
@@ -85,10 +96,13 @@ router.get("/api/timefor/:id", async function(req, res) {
     });
   }
 
-  const moment = require("moment-timezone");
+  const { isTimeZone, timeIn, dateIn } = require("../tools/timezones");
+  if (!isTimeZone(usersettings.timezone)) {
+    return res.send({ status: 400, message: "User's timezone isn't a known time zone." });
+  }
   const date = new Date();
-  const strTime = moment(date).tz(usersettings.timezone).format("hh:mm:ss");
-  const strDate = moment(date).tz(usersettings.timezone).format("MM-DD-YYYY");
+  const strTime = timeIn(date, usersettings.timezone, { period: false });
+  const strDate = dateIn(date, usersettings.timezone);
   await res.send({ status: 200, id: member, time: strTime, date: strDate });
 });
 

@@ -1,6 +1,6 @@
 const { EmbedBuilder, ButtonStyle, ActionRowBuilder, ButtonBuilder, Colors } = require("discord.js");
 const { Listener } = require("@sapphire/framework");
-const fs = require("fs");
+const fs = require("node:fs");
 const db = require("../../tools/database");
 const ServerSettings = require("../../tools/SettingsSchema");
 const webhookFetch = require("../../tools/webhookFetch");

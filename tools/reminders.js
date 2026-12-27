@@ -31,7 +31,7 @@ async function createReminder({ userId, guildId, channelId, text, delay, dm }) {
   catch (err) {
     console.error("[reminders] Couldn't schedule a reminder", err?.message ?? err);
     await Reminder.deleteOne({ _id: reminder._id }).catch(() => undefined);
-    throw new Error("Couldn't set that reminder right now. Try again in a minute.");
+    throw new Error("Couldn't set that reminder right now. Try again in a minute.", { cause: err });
   }
   return reminder;
 }

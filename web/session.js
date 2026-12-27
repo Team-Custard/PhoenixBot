@@ -4,7 +4,7 @@
 // (same house, school, VPN, mobile carrier) could end up in someone else's session.
 // Sessions are now random tokens in an HttpOnly cookie, stored (hashed) in MongoDB so
 // they survive restarts and work across processes.
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 const { Schema, model } = require("mongoose");
 const { dashboard, usesProdCollections } = require("../tools/config");
 const discord = require("./discord");
@@ -13,6 +13,7 @@ const COOKIE = "phoenix_dash";
 const STATE_COOKIE = "phoenix_dash_state";
 const SESSION_DAYS = 7;
 const GUILD_REFRESH_MS = 60_000;
+const FORCED_REFRESH_MS = 10_000;
 
 const sessionSchema = new Schema(
   {
@@ -45,7 +46,14 @@ function parseCookies(header = "") {
     const index = part.indexOf("=");
     if (index < 0) continue;
     const key = part.slice(0, index).trim();
-    if (key) cookies[key] = decodeURIComponent(part.slice(index + 1).trim());
+    if (!key) continue;
+    // A malformed cookie (bad % escape) is skipped instead of failing the request.
+    try {
+      cookies[key] = decodeURIComponent(part.slice(index + 1).trim());
+    }
+    catch {
+      continue;
+    }
   }
   return cookies;
 }
@@ -66,18 +74,24 @@ function setCookie(res, name, value, maxAgeSeconds) {
   res.setHeader("Set-Cookie", [...list, `${name}=${encodeURIComponent(value)}; ${cookieOptions(maxAgeSeconds)}`]);
 }
 
+/** Only our own dashboard pages are allowed after a login (never "//other-site.example"). */
+function safeReturnPath(path) {
+  return typeof path === "string" && /^\/(dash(\/[\w-]+)*|userdb)\/?$/.test(path) ? path : "/dash";
+}
+
 /** Starts a login: returns the Discord authorize URL and remembers the state value. */
 function beginLogin(res, returnTo = "/dash") {
   const state = crypto.randomBytes(16).toString("hex");
   // Only send people back to our own pages (never "//other-site.example").
-  const safeReturn = typeof returnTo === "string" && /^\/(dash(\/[\w-]+)*|userdb)\/?$/.test(returnTo) ? returnTo : "/dash";
+  const safeReturn = safeReturnPath(returnTo);
   setCookie(res, STATE_COOKIE, `${state}|${safeReturn}`, 600);
   return discord.authorizeUrl(state);
 }
 
 /** Finishes a login after Discord redirects back. Returns where to send the user. */
 async function completeLogin(req, res, code, state) {
-  const [expected, returnTo] = (parseCookies(req.headers.cookie)[STATE_COOKIE] ?? "").split("|");
+  const [expected, cookieReturn] = (parseCookies(req.headers.cookie)[STATE_COOKIE] ?? "").split("|");
+  const returnTo = safeReturnPath(cookieReturn);
   setCookie(res, STATE_COOKIE, "", 0);
   if (!expected || expected !== state) {
     const error = new Error("Your login link expired or was opened in a different browser. Please try again.");
@@ -123,8 +137,11 @@ async function loadSession(req, res, next) {
 
 /** Re-reads the user's server list from Discord when it's more than a minute old. */
 async function refreshGuilds(session, { force = false } = {}) {
-  const fresh = session.guildsFetchedAt && Date.now() - session.guildsFetchedAt.getTime() < GUILD_REFRESH_MS;
-  if (fresh && !force) return session.guilds;
+  const age = session.guildsFetchedAt ? Date.now() - session.guildsFetchedAt.getTime() : Infinity;
+  // Forced refreshes (opening a server you weren't allowed into a moment ago) still
+  // wait a few seconds between them, so requests for made-up servers can't make
+  // Phoenix ask Discord over and over.
+  if (age < (force ? FORCED_REFRESH_MS : GUILD_REFRESH_MS)) return session.guilds;
 
   if (session.tokenExpires && session.tokenExpires.getTime() < Date.now() + 60_000 && session.refreshToken) {
     const tokens = await discord.refreshToken(session.refreshToken);

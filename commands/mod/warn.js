@@ -14,7 +14,7 @@ class WarnCommand extends PhoenixCommand {
       name: "warn",
       aliases: ["w", "strike"],
       description: "Gives a member a warning. Warnings can trigger the server's punishment system, and can expire.",
-      examples: ["warn sylveondev Being cool", "warn bill11 7d Being a raccoon --silent"],
+      examples: ["warn heatproshop Being cool", "warn bobby 7d Being a raccoon --silent"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to warn" },
         common.duration("How long the warning counts, e.g. 7d or 30d. Leave empty for the server's default"),

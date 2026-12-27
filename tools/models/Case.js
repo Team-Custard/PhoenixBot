@@ -33,7 +33,7 @@ caseSchema.statics.nextCaseId = async function(guildId) {
   const counter = await Counter.findOneAndUpdate(
     { _id: key },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   if (counter.seq !== 1) return counter.seq;
 
@@ -44,7 +44,7 @@ caseSchema.statics.nextCaseId = async function(guildId) {
   const fixed = await Counter.findOneAndUpdate(
     { _id: key },
     { $max: { seq: last.caseId + 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   return fixed.seq;
 };

@@ -1,5 +1,5 @@
 const { Command, CommandOptionsRunTypeEnum } = require("@sapphire/framework");
-const { PermissionsBitField, PermissionFlagsBits, InteractionContextType } = require("discord.js");
+const { PermissionsBitField, PermissionFlagsBits, InteractionContextType, MessageFlags } = require("discord.js");
 const { CommandContext } = require("./CommandContext");
 const { emoji, withServerEmojis } = require("./errorReporter");
 const { parseDuration } = require("./moderation");
@@ -319,7 +319,7 @@ class PhoenixCommand extends Command {
     if (this.subcommandDefs) {
       const name = interaction.options.getSubcommand(false);
       sub = this.subcommandDefs.find((s) => s.name === name && s.slash !== false);
-      if (!sub) return interaction.reply({ content: `${emoji("error")} Unknown subcommand.`, ephemeral: true });
+      if (!sub) return interaction.reply({ content: `${emoji("error")} Unknown subcommand.`, flags: MessageFlags.Ephemeral });
       defs = sub.args ?? [];
     }
 

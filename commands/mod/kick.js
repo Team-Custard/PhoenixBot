@@ -12,7 +12,7 @@ class KickCommand extends PhoenixCommand {
       name: "kick",
       aliases: ["k", "boot"],
       description: "Kicks a member from the server.",
-      examples: ["kick sylveondev Being cool", "kick bill11 Being a raccoon --silent"],
+      examples: ["kick heatproshop Being cool", "kick bobby Being a raccoon --silent"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to kick" },
         common.reason(),

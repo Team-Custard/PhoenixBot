@@ -1,7 +1,8 @@
 const { container } = require("@sapphire/framework");
-const { EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { EmbedBuilder, Colors, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
 const config = require("../config.json");
 const webhookFetch = require("./webhookFetch");
+const { redact } = require("./redact");
 
 const SUPPORT_FOOTER = `-# This error was logged. [Need help?](<https://discord.gg/PnUYnBbxER> "Invite link to the support server")`;
 
@@ -52,7 +53,7 @@ async function report(title, error) {
   const client = container.client;
   if (!client?.user) return;
 
-  const stack = String(error?.stack ?? error).slice(0, 3900);
+  const stack = redact(String(error?.stack ?? error)).slice(0, 3900);
   const embed = new EmbedBuilder()
     .setAuthor({ name: client.user.username, iconURL: client.user.displayAvatarURL() })
     .setTitle(title.slice(0, 256))
@@ -78,7 +79,7 @@ async function report(title, error) {
 
 /** The message shown to a user when their command errored. */
 function userErrorMessage(error) {
-  return `${emoji("error")} ${error}\n${SUPPORT_FOOTER}`;
+  return `${emoji("error")} ${redact(String(error))}\n${SUPPORT_FOOTER}`;
 }
 
 /** Replies to an interaction whether or not it has already been deferred/replied to. */
@@ -86,7 +87,7 @@ async function replyToInteraction(interaction, content) {
   const payload = typeof content === "string" ? { content } : content;
   try {
     if (interaction.deferred || interaction.replied) return await interaction.editReply(payload);
-    return await interaction.reply({ ...payload, ephemeral: true });
+    return await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
   }
   catch (err) {
     console.error(`[error] Failed to send an error reply`, err);

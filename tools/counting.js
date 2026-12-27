@@ -24,7 +24,7 @@ async function stateFor(guildId, channelId) {
   return CountingState.findOneAndUpdate(
     { _id: guildId },
     { $set: { channelId, count: 0, lastUserId: null, mistakes: [] } },
-    { upsert: true, new: true, lean: true },
+    { upsert: true, returnDocument: "after", lean: true },
   );
 }
 
@@ -77,7 +77,7 @@ async function check(message, cfg, attempt = 0) {
         },
         $max: { highScore: expected },
       },
-      { new: true, lean: true },
+      { returnDocument: "after", lean: true },
     );
     if (updated) {
       if (cfg.react !== false) await message.react(cfg.reactEmoji || "✅").catch(() => undefined);
@@ -153,7 +153,7 @@ async function setCount(guildId, channelId, count) {
   return CountingState.findOneAndUpdate(
     { _id: guildId },
     { $set: { channelId, count, lastUserId: null }, $max: { highScore: count } },
-    { upsert: true, new: true, lean: true },
+    { upsert: true, returnDocument: "after", lean: true },
   );
 }
 

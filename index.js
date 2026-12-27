@@ -1,6 +1,6 @@
-require("dotenv").config();
+require("./tools/env");
 
-const fs = require("fs");
+const fs = require("node:fs");
 const { ClusterManager } = require("discord-hybrid-sharding");
 const { settings, botmode, token } = require("./tools/config");
 

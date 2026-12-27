@@ -310,13 +310,13 @@ const sections = [
       goodbyeCard: { label: "Goodbye card", help: "An image with the member's avatar, sent with the goodbye message." },
     },
     fields: [
-      { key: "welcomer.channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Welcome channel" },
+      { key: "welcomer.channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Welcome channel" },
       { key: "welcomer.message", type: "textarea", max: 2000, label: "Welcome message", preview: true, embedKey: "welcomer.embed" },
       { key: "welcomer.embed", type: "embed", label: "Welcome embed", help: "Optional. A saved embed sent with (or instead of) the welcome message. Placeholders work in it too." },
       ...cardFields("welcomer", "welcomeCard", "welcome"),
       { key: "welcomer.dmtext", type: "textarea", max: 2000, label: "Welcome DM", preview: true, embedKey: "welcomer.dmEmbed", help: "Sent privately to new members. Leave this and the DM embed empty to not send one." },
       { key: "welcomer.dmEmbed", type: "embed", label: "Welcome DM embed", help: "Optional. Sent in the DM with (or instead of) the text." },
-      { key: "goodbyes.channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Goodbye channel" },
+      { key: "goodbyes.channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Goodbye channel" },
       { key: "goodbyes.message", type: "textarea", max: 2000, label: "Goodbye message", preview: true, embedKey: "goodbyes.embed" },
       { key: "goodbyes.embed", type: "embed", label: "Goodbye embed", help: "Optional. Sent with (or instead of) the goodbye message." },
       ...cardFields("goodbyes", "goodbyeCard", "goodbye"),
@@ -341,7 +341,7 @@ const sections = [
     name: "Starboard",
     description: "Repost messages that get enough reactions.",
     fields: [
-      { key: "starboard.channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Starboard channel" },
+      { key: "starboard.channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Starboard channel" },
       { key: "starboard.emoji", type: "emoji", label: "Reaction", help: "The reaction that stars a message. Click to pick one; this server's emojis are listed too." },
       { key: "starboard.threshold", type: "number", min: 1, max: 1000, label: "Reactions needed", storeAs: "string" },
       { key: "starboard.selfstar", type: "toggle", label: "Let people star their own messages" },
@@ -357,7 +357,7 @@ const sections = [
       { key: "leveling.publicLeaderboard", type: "toggle", label: "Public leaderboard", help: "While leveling is on, anyone with the link can see the top 100 on the website, and the leaderboard command links there." },
       { key: "leveling.message", type: "textarea", max: 2000, label: "Level up message", preview: true, embedKey: "leveling.embed", help: "Use {{level}} for the new level. Leave this and the embed empty to not announce level ups." },
       { key: "leveling.embed", type: "embed", label: "Level up embed", help: "Optional. Sent with (or instead of) the level up message. {{level}} works in it too." },
-      { key: "leveling.announceChannel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Announce level ups in", help: "Leave empty to announce in the channel where they leveled up." },
+      { key: "leveling.announceChannel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Announce level ups in", help: "Leave empty to announce in the channel where they leveled up." },
       { key: "leveling.rates.minimum", type: "number", min: 1, max: 1000, label: "Least XP per message" },
       { key: "leveling.rates.maximum", type: "number", min: 1, max: 1000, label: "Most XP per message" },
       {
@@ -444,7 +444,7 @@ const sections = [
             ],
           },
           { key: "account", type: "text", label: "Account", required: true, min: 1, max: 300, placeholder: "@handle, username or link" },
-          { key: "channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Post in", required: true },
+          { key: "channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Post in", required: true },
           {
             key: "events",
             type: "select",
@@ -545,7 +545,7 @@ const sections = [
         limit: "timedMessages",
         addLabel: "Add timed message",
         fields: [
-          { key: "channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Channel", required: true },
+          { key: "channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Channel", required: true },
           { key: "interval", type: "duration", label: "Every", min: 5 * 60_000, minNonZero: 5 * 60_000, max: 30 * 86_400_000, units: ["minute", "hour", "day"], required: true, default: 3_600_000 },
           { key: "onlyWhenActive", type: "toggle", label: "Only if people talked since the last one", default: false },
           { key: "enabled", type: "toggle", label: "On", default: true },
@@ -570,7 +570,7 @@ const sections = [
         uniqueBy: "channel",
         addLabel: "Add sticky message",
         fields: [
-          { key: "channel", type: "channel", channelTypes: TEXT_CHANNELS, label: "Channel", required: true },
+          { key: "channel", type: "channel", posts: true, channelTypes: TEXT_CHANNELS, label: "Channel", required: true },
           { key: "cooldown", type: "duration", label: "Repost at most every", min: 5_000, minNonZero: 5_000, max: 10 * 60_000, units: ["second", "minute"], default: 15_000, help: "Keeps busy chats from causing a repost for every message." },
           { key: "enabled", type: "toggle", label: "On", default: true },
           { key: "content", type: "textarea", label: "Message", max: 2000, wide: true },

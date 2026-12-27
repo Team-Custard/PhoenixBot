@@ -13,7 +13,7 @@ class BanCommand extends PhoenixCommand {
       name: "ban",
       aliases: ["b", "yeet", "obliterate"],
       description: "Bans a user from the server, optionally for a set amount of time.",
-      examples: ["ban sylveondev Being cool", "ban bill11 5h Being a raccoon --silent"],
+      examples: ["ban heatproshop Being cool", "ban bobby 5h Being a raccoon --silent"],
       args: [
         { name: "user", type: "user", required: true, description: "The user to ban" },
         common.duration("How long the ban lasts, e.g. 1h or 7d. Leave empty for a permanent ban"),

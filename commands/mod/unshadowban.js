@@ -12,7 +12,7 @@ class UnshadowbanCommand extends PhoenixCommand {
       name: "unshadowban",
       aliases: ["ushb", "unbanish"],
       description: "Restores a member's roles from before their shadowban.",
-      examples: ["unshadowban sylveondev Appeal accepted"],
+      examples: ["unshadowban heatproshop Appeal accepted"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to unshadowban" },
         common.reason(undefined, { enforce: false }),

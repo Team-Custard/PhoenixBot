@@ -10,7 +10,7 @@ class NickCommand extends PhoenixCommand {
       name: "nick",
       aliases: ["setnick", "nickname"],
       description: "Changes or resets a member's nickname.",
-      examples: ["nick sylveondev Abby", "nick sylveondev"],
+      examples: ["nick heatproshop Abby", "nick heatproshop"],
       args: [
         { name: "member", type: "member", required: true, description: "The member to manage" },
         { name: "nickname", type: "string", rest: true, maxLength: 32, description: "The new nickname. Leave empty to reset it" },

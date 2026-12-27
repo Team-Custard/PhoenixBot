@@ -20,7 +20,7 @@ class UserInfoCommand extends PhoenixCommand {
       name: "userinfo",
       aliases: ["i", "info", "whois"],
       description: "Displays info about a user.",
-      examples: ["userinfo", "userinfo sylveondev"],
+      examples: ["userinfo", "userinfo heatproshop"],
       args: [{ name: "user", type: "user", description: "Who to look up (defaults to you)" }],
       contextMenus: [{ name: "Display info", type: ApplicationCommandType.User, run: "displayInfoMenu", contexts: [InteractionContextType.Guild] }],
       slash: {
