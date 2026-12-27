@@ -33,7 +33,15 @@ function publicLookup(hostname, options, callback) {
   }, (err) => callback(err));
 }
 
-let agent = null;
+/** One GET with Node's http/https, checking the address as it connects. */
+function get(url, headers, timeout) {
+  const lib = url.protocol === "https:" ? require("node:https") : require("node:http");
+  return new Promise((resolve, reject) => {
+    const request = lib.get(url, { headers, lookup: publicLookup, timeout, agent: false }, resolve);
+    request.on("timeout", () => request.destroy(new PublicFetchError("That link took too long to answer.")));
+    request.on("error", reject);
+  });
+}
 
 /**
  * @param {string} link
@@ -44,8 +52,8 @@ let agent = null;
  * @returns {Promise<{ buffer: Buffer, contentType: string, url: string }>}
  */
 async function fetchPublic(link, { maxBytes = 2 * 1024 * 1024, headers = {}, timeout = 15_000 } = {}) {
-  const { Agent, fetch: undiciFetch } = require("undici");
-  agent ??= new Agent({ connect: { lookup: publicLookup } });
+  // Node's own http/https, not undici: loading a second undici next to discord.js's
+  // replaces the HTTP dispatcher discord.js uses and breaks its file uploads.
   let url;
   try {
     url = new URL(link);
@@ -53,44 +61,44 @@ async function fetchPublic(link, { maxBytes = 2 * 1024 * 1024, headers = {}, tim
   catch {
     throw new PublicFetchError("That isn't a link.");
   }
+  const deadline = Date.now() + timeout;
   for (let hop = 0; hop < 4; hop++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new PublicFetchError("Links have to start with http:// or https://.");
     if (url.username || url.password) throw new PublicFetchError("Links can't have a username or password in them.");
     // Addresses typed as numbers skip DNS, so check those here.
     if (net.isIP(url.hostname.replace(/^\[|\]$/g, "")) && privateAddress(url.hostname)) throw new PublicFetchError("That address isn't allowed.");
-    const response = await undiciFetch(url.href, {
-      dispatcher: agent,
-      redirect: "manual",
-      headers: { "User-Agent": "PhoenixBot (https://phoenix.sylveondev.xyz)", ...headers },
-      signal: AbortSignal.timeout(timeout),
-    }).catch((err) => {
-      throw err.cause instanceof PublicFetchError ? err.cause : err;
-    });
-    if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
-      await response.body?.cancel().catch(() => undefined);
-      url = new URL(response.headers.get("location"), url);
+    const response = await get(url, { "User-Agent": "PhoenixBot (https://phoenix.sylveondev.xyz)", ...headers }, Math.max(1, deadline - Date.now()));
+    const status = response.statusCode ?? 0;
+    if (status >= 300 && status < 400 && response.headers.location) {
+      response.resume();
+      url = new URL(response.headers.location, url);
       continue;
     }
-    if (!response.ok) {
-      await response.body?.cancel().catch(() => undefined);
-      throw Object.assign(new Error(`Request failed: ${response.status}`), { status: response.status });
+    if (status < 200 || status >= 300) {
+      response.resume();
+      throw Object.assign(new Error(`Request failed: ${status}`), { status });
     }
-    const declared = Number(response.headers.get("content-length"));
-    if (declared > maxBytes) {
-      await response.body?.cancel().catch(() => undefined);
+    if (Number(response.headers["content-length"]) > maxBytes) {
+      response.destroy();
       throw new PublicFetchError(`That file is too big (over ${formatBytes(maxBytes)}).`);
     }
     const chunks = [];
     let size = 0;
-    for await (const chunk of response.body ?? []) {
-      size += chunk.length;
-      if (size > maxBytes) {
-        await response.body.cancel().catch(() => undefined);
-        throw new PublicFetchError(`That file is too big (over ${formatBytes(maxBytes)}).`);
+    const timer = setTimeout(() => response.destroy(new PublicFetchError("That link took too long to answer.")), Math.max(1, deadline - Date.now()));
+    try {
+      for await (const chunk of response) {
+        size += chunk.length;
+        if (size > maxBytes) {
+          response.destroy();
+          throw new PublicFetchError(`That file is too big (over ${formatBytes(maxBytes)}).`);
+        }
+        chunks.push(chunk);
       }
-      chunks.push(chunk);
     }
-    return { buffer: Buffer.concat(chunks), contentType: response.headers.get("content-type") ?? "", url: url.href };
+    finally {
+      clearTimeout(timer);
+    }
+    return { buffer: Buffer.concat(chunks), contentType: String(response.headers["content-type"] ?? ""), url: url.href };
   }
   throw new PublicFetchError("That link redirects too many times.");
 }
