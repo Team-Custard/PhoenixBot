@@ -49,7 +49,6 @@
     "pretty-ms": "^10.0.0",
     "reddit": "^1.2.1",
     "speedgoose": "^2.6.0",
-    "undici": "^8.14.1",
     "weird-to-normal-chars": "^1.8.3"
   },
   "devDependencies": {

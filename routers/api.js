@@ -2,7 +2,6 @@ const crypto = require("node:crypto");
 const express = require("express");
 const UserDB = require("../tools/UserDB");
 const serverSettings = require("../tools/SettingsSchema");
-const { request } = require("undici");
 const settings = require("../config.json");
 
 const router = express.Router();
@@ -14,7 +13,7 @@ const router = express.Router();
 router.get("/api/login", async (req, res) => {
   const { code, branch } = req.query;
   if (!code) return res.status(400).send("Malformed url");
-  await request(
+  await fetch(
     "https://discord.com/api/oauth2/token",
     {
       method: "POST",
@@ -31,9 +30,9 @@ router.get("/api/login", async (req, res) => {
       },
     },
   ).then(async (r) => {
-    if (r.statusCode != 200) {
-      console.log(await r.body.json());
-      return res.sendStatus(r.statusCode);
+    if (r.status != 200) {
+      console.log(await r.json().catch(() => null));
+      return res.sendStatus(r.status);
     }
     res.redirect(`/success`);
   })

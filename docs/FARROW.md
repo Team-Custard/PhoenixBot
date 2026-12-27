@@ -581,7 +581,7 @@ except where noted.
 | mongoose | 8.19 | 9.13 | `findOneAndUpdate` uses `returnDocument: "after"` instead of the deprecated `new: true`. |
 | speedgoose | 2.1 | 2.6 | Needs Mongoose 9. |
 | express | 4.21 | 5.3 | Catch-all route is `/{*path}`; the avatar/banner route no longer uses a regex path; a busy port is logged instead of crashing. |
-| undici | 6.22 | 8.14 | Needs Node 22.19 or newer. |
+| undici | 6.22 | removed | See "Fix: uploads" in part eight. |
 | discord-hybrid-sharding | 2.2 | 3.0 | No code changes needed. |
 | deepl-node | 1.22 | 2.2 | `Translator` is now `DeepLClient`. |
 | @google-cloud/translate | 8.5 | 10.4 | Same v2 API. |
@@ -700,6 +700,16 @@ patterns, and Phoenix's tasks use plain delays, so it can't be reached. It goes 
 when the plugin updates BullMQ.
 
 The git history (all branches) has no tokens, keys or passwords in it.
+
+### Fix: uploads
+
+Updating undici to 8 (part seven) broke every discord.js request with a file, such as
+log webhooks with attachments ("body must be a FormData created by this undici
+package instance"). Loading undici 8 replaces the HTTP dispatcher that discord.js's
+own undici 6 uses, and undici 8 refuses undici 6's uploads. Phoenix no longer depends
+on undici itself: `tools/publicFetch.js` uses Node's `http`/`https` (with the same
+address checks) and the old `/api/login` route uses Node's `fetch`. A test checks that
+uploads still work with every module loaded.
 
 ### Deploying part eight
 
