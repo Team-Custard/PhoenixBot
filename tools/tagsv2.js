@@ -1,6 +1,6 @@
 const { container } = require("@sapphire/framework");
 const { EmbedBuilder, Colors } = require("discord.js");
-const wait = require("timers/promises");
+const wait = require("node:timers/promises");
 
 /**
  * Parses {{text}} into readable stuff.
@@ -112,7 +112,9 @@ exports.exec = async (commands, message, fullarg, _context) => {
                 for (let i = 0; i < fields.length; i++) {
                   const fieldVal = fields[i].split(';;');
                   embed.addFields({
-                    name: (await parse(fieldVal[0], message.member, args) || "none"), value: (await parse(fieldVal[1], message.member, args) || "none"), inline: (/true/).test(fieldVal[2])
+                    name: (await parse(fieldVal[0], message.member, args) || "none"),
+                    value: (await parse(fieldVal[1], message.member, args) || "none"),
+                    inline: (/true/).test(fieldVal[2]),
                   });
                 }
               }

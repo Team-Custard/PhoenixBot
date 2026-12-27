@@ -1,8 +1,8 @@
 // JSON API used by the React dashboard (frontend/src/pages). Everything under
 // /api/dashboard needs a login; everything under /api/dashboard/guilds/:guildId also
 // needs Manage Server in that server and the bot to be in it.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const express = require("express");
 const { container } = require("@sapphire/framework");
 const { EmbedBuilder, Colors } = require("discord.js");
@@ -1128,7 +1128,7 @@ router.put("/guilds/:guildId/levels/:userId", wrap(async (req, res) => {
   const entry = await LevelMember.findOneAndUpdate(
     { guildId, userId },
     { $set: { level, xp } },
-    { upsert: true, new: true, lean: true },
+    { upsert: true, returnDocument: "after", lean: true },
   );
   const { getRank } = require("../tools/leveling");
   const [member] = await levelRows([entry], (m) => getRank(guildId, m));
@@ -1196,8 +1196,16 @@ router.patch("/guilds/:guildId/profile", wrap(async (req, res) => {
   res.json({ profile });
 }));
 
+// The server avatar or banner. Express 5 paths can't hold a regular expression, so
+// anything else falls through to the API's "not found".
+const PROFILE_IMAGES = new Set(["avatar", "banner"]);
+function profileImage(req, res, next) {
+  next(PROFILE_IMAGES.has(req.params.image) ? undefined : "route");
+}
+
 router.put(
-  "/guilds/:guildId/profile/:image(avatar|banner)",
+  "/guilds/:guildId/profile/:image",
+  profileImage,
   express.raw({ type: IMAGE_TYPES, limit: MAX_AVATAR }),
   wrap(async (req, res) => {
     const buffer = req.body;
@@ -1215,7 +1223,7 @@ router.put(
   }),
 );
 
-router.delete("/guilds/:guildId/profile/:image(avatar|banner)", wrap(async (req, res) => {
+router.delete("/guilds/:guildId/profile/:image", profileImage, wrap(async (req, res) => {
   const doc = await getSettingsDoc(req.params.guildId);
   const profile = await updateBotMember(req.params.guildId, { [req.params.image]: null }, doc.botProfile?.bio);
   await recordAudit(req, { action: "profile", summary: `Removed Phoenix's server ${req.params.image}` });

@@ -1,6 +1,5 @@
 const { ApplicationIntegrationType, InteractionContextType } = require("discord.js");
 const { BucketScope } = require("@sapphire/framework");
-const search = require("youtube-search");
 const { PhoenixCommand } = require("../../tools/PhoenixCommand");
 const { emoji } = require("../../tools/errorReporter");
 
@@ -40,12 +39,25 @@ class YoutubeCommand extends PhoenixCommand {
 
   async search(ctx, query, type) {
     await ctx.defer();
-    const results = await new Promise((resolve) => {
-      search(query, { maxResults: 1, key: process.env.googlekey, type }, (err, found) => resolve(err ? null : found));
-    });
-    if (!results?.length) return ctx.reply(`${emoji("error")} Not found.`);
-    return ctx.reply(results[0].link);
+    const link = await searchYoutube(query, type).catch(() => null);
+    if (!link) return ctx.reply(`${emoji("error")} Not found.`);
+    return ctx.reply(link);
   }
+}
+
+/**
+ * The link to the first YouTube Data API search result, or null.
+ * @param {string} query
+ * @param {"video"|"channel"} type
+ */
+async function searchYoutube(query, type) {
+  const url = new URL("https://www.googleapis.com/youtube/v3/search");
+  url.search = new URLSearchParams({ part: "snippet", maxResults: "1", type, q: query, key: process.env.googlekey ?? "" });
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) return null;
+  const item = (await res.json()).items?.[0];
+  if (type === "channel") return item?.id?.channelId ? `https://www.youtube.com/channel/${item.id.channelId}` : null;
+  return item?.id?.videoId ? `https://www.youtube.com/watch?v=${item.id.videoId}` : null;
 }
 
 module.exports = { YoutubeCommand };

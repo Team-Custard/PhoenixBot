@@ -1,7 +1,7 @@
 const { Listener, container } = require("@sapphire/framework");
 const { REST } = require("discord.js");
-const fs = require('fs');
-const { setTimeout } = require("timers/promises");
+const fs = require('node:fs');
+const { setTimeout } = require("node:timers/promises");
 
 function fetchImg(imagePath) {
   const imageData = fs.readFileSync(imagePath);

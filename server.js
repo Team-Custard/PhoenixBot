@@ -1,8 +1,8 @@
 // The website: the React site and dashboard (frontend/), the dashboard API and the
 // public API. Runs inside cluster 0 of the bot (see bot.js), or on its own in
 // dashboard-only mode.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const express = require("express");
 const { settings, dashboard } = require("./tools/config");
 const { loadSession } = require("./web/session");
@@ -57,7 +57,7 @@ app.use(require("./routers/api"));
 app.use(require("./routers/mainpage"));
 
 // Everything else that wants a web page gets the React app.
-app.get("*", (req, res, next) => {
+app.get("/{*path}", (req, res, next) => {
   if (!req.accepts("html") || req.path.startsWith("/api/")) return next();
   if (!fs.existsSync(INDEX)) {
     return res.status(503).type("txt").send("The website hasn't been built yet. Run `npm run build:web`.");
@@ -79,6 +79,10 @@ app.use((err, req, res, next) => {
 });
 
 const port = dashboard.serverport ?? 8080;
-app.listen(port, () => console.log("Website is ready. Listening at localhost:%d", port));
+// Express 5 hands listen errors (such as the port being taken) to this callback.
+app.listen(port, (err) => {
+  if (err) return console.error(`[web] The website couldn't start on port ${port}:`, err.message);
+  console.log("Website is ready. Listening at localhost:%d", port);
+});
 
 module.exports = { app, settings };

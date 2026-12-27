@@ -1,4 +1,4 @@
-const os = require("os");
+const os = require("node:os");
 const { EmbedBuilder, Colors, InteractionContextType } = require("discord.js");
 const { createSlashGroup } = require("../../tools/SlashGroup");
 const { emoji } = require("../../tools/errorReporter");

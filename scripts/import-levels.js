@@ -17,9 +17,9 @@
 // By default a member who already has more progress in PhoenixBot than in the import
 // keeps their PhoenixBot progress, so running this after people have started chatting
 // never takes levels away. Safe to run more than once.
-require("dotenv").config();
-const fs = require("fs");
-const path = require("path");
+require("../tools/env");
+const fs = require("node:fs");
+const path = require("node:path");
 const mongoose = require("mongoose");
 const { usesProdCollections } = require("../tools/config");
 const LevelMember = require("../tools/models/LevelMember");

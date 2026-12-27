@@ -1,4 +1,4 @@
-const { ModalBuilder, TextInputStyle, ActionRowBuilder, TextInputBuilder } = require("discord.js");
+const { ModalBuilder, TextInputStyle, ActionRowBuilder, TextInputBuilder, MessageFlags } = require("discord.js");
 const serverSettings = require("../tools/SettingsSchema");
 const {
     InteractionHandler,
@@ -28,20 +28,20 @@ const {
      */
     async run(interaction) {
       if (interaction.customId.startsWith("BOTADMIN")) {
-        if (!interaction.member.roles.cache.has('1276464446264573995')) return interaction.reply({ content: `You don't have the bot admin role.`, ephemeral: true });
+        if (!interaction.member.roles.cache.has('1276464446264573995')) return interaction.reply({ content: `You don't have the bot admin role.`, flags: MessageFlags.Ephemeral });
         const arg = interaction.customId.split('-');
         if (arg[1] == 'LeaveGuild') {
             const guild = await this.container.client.guilds.fetch(arg[2]).catch(() => undefined);
-            if (!guild) return interaction.reply({ content: `${this.container.emojis.error} Not in guild.`, ephemeral: true });
+            if (!guild) return interaction.reply({ content: `${this.container.emojis.error} Not in guild.`, flags: MessageFlags.Ephemeral });
             await guild.leave();
             interaction.reply({
                 content: `${this.container.emojis.success} Left guild **${guild.name}**`,
-                ephemeral: true
+                flags: MessageFlags.Ephemeral
             });
         }
         else if (arg[1] == 'BlacklistGuild') {
             const guild = await this.container.client.guilds.fetch(arg[2]).catch(() => undefined);
-            if (!guild) return interaction.reply({ content: `${this.container.emojis.error} Not in guild.`, ephemeral: true });
+            if (!guild) return interaction.reply({ content: `${this.container.emojis.error} Not in guild.`, flags: MessageFlags.Ephemeral });
             const db = await serverSettings
                 .findById(guild.id, serverSettings.upsert)
                 .cacheQuery();
@@ -62,7 +62,7 @@ const {
                     try {
                         await interaction.showModal(modal);
                         const modalResponse = await interaction.awaitModalSubmit({ filter: (i) => (i.customId == "ModalBlacklistReason" && i.user.id == interaction.user.id), time: 900_000 });
-                        await modalResponse.deferReply({ ephemeral: true });
+                        await modalResponse.deferReply({ flags: MessageFlags.Ephemeral });
 
                         db.blacklisted = true;
                         db.blacklistReason = `(${interaction.user.tag}) ${await modalResponse.fields.getTextInputValue('ModalReasonField')}`;
@@ -79,7 +79,7 @@ const {
                     }
                     catch (err) {
                       console.error('Error executing author embed. ', err);
-                      interaction.followUp({ content: `${this.container.emojis.error} ${err}`, ephemeral: true });
+                      interaction.followUp({ content: `${this.container.emojis.error} ${err}`, flags: MessageFlags.Ephemeral });
                     }
         }
       }

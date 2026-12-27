@@ -85,10 +85,13 @@ router.get("/api/timefor/:id", async function(req, res) {
     });
   }
 
-  const moment = require("moment-timezone");
+  const { isTimeZone, timeIn, dateIn } = require("../tools/timezones");
+  if (!isTimeZone(usersettings.timezone)) {
+    return res.send({ status: 400, message: "User's timezone isn't a known time zone." });
+  }
   const date = new Date();
-  const strTime = moment(date).tz(usersettings.timezone).format("hh:mm:ss");
-  const strDate = moment(date).tz(usersettings.timezone).format("MM-DD-YYYY");
+  const strTime = timeIn(date, usersettings.timezone, { period: false });
+  const strDate = dateIn(date, usersettings.timezone);
   await res.send({ status: 200, id: member, time: strTime, date: strDate });
 });
 

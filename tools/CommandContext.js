@@ -104,8 +104,7 @@ class CommandContext {
       return interaction.followUp(withFlags);
     }
 
-    // eslint-disable-next-line no-unused-vars
-    const { ephemeral, ...rest } = options;
+    const { ephemeral: _ephemeral, ...rest } = options;
     const withNotice = this._appendDeprecationNotice(rest);
     if (!this._replied) {
       this._replied = true;
@@ -117,8 +116,7 @@ class CommandContext {
   /** Edits the first reply (slash) — for prefix commands, pass the message returned by reply(). */
   async editReply(payload, sentMessage) {
     const options = normalize(payload);
-    // eslint-disable-next-line no-unused-vars
-    const { ephemeral, ...rest } = options;
+    const { ephemeral: _ephemeral, ...rest } = options;
     if (this.isSlash) return this.interaction.editReply(rest);
     return sentMessage?.edit(rest);
   }

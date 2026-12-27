@@ -9,7 +9,7 @@ Redis query cache, BullMQ for scheduled tasks and discord-hybrid-sharding.
 
 ## Running it
 
-1. Install Node.js 20 or newer.
+1. Install Node.js 24 (the current LTS). 22.19 or newer also works.
 2. `npm install`
 3. Copy `example.config.json` to `config.json` and `example.env` to `.env`, then fill them in.
 4. First time after updating from an older version: `npm run migrate` (see [docs/FARROW.md](docs/FARROW.md)).
@@ -18,9 +18,9 @@ Redis query cache, BullMQ for scheduled tasks and discord-hybrid-sharding.
 | Script | What it does |
 | --- | --- |
 | `npm start` | Starts the bot (and the dashboard on cluster 0 if `process.dashboard` is on). |
-| `npm run dev` | Same, restarting on file changes (nodemon). |
+| `npm run dev` | Same, restarting on file changes (`node --watch`). |
 | `npm test` | Loads every command/listener and builds every slash command without logging in. Run before deploying. |
-| `npm run lint` | ESLint. `npm run lint:fix` fixes formatting. |
+| `npm run lint` | ESLint (`eslint.config.js`). `npm run lint:fix` fixes formatting. |
 | `npm run migrate` | Moves cases and levels into their own collections. `-- --dry-run` to preview. |
 | `npm run build:web` | Rebuilds the React website and dashboard into `frontend/dist`. |
 | `npm run dev:web` | Rebuilds the website on every change while you work on it. |

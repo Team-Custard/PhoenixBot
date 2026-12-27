@@ -19,8 +19,8 @@ function parseDuration(input) {
 /** Human readable duration ("2 hours"), or the fallback when there's no duration. */
 async function formatDuration(duration, fallback = "Permanent") {
   if (!duration) return fallback;
-  // Team Custard's pretty-ms fork is CommonJS and returns a promise.
-  return require("pretty-ms")(duration, { verbose: true });
+  // pretty-ms is an ES module; Node loads it with require() and puts it on .default.
+  return require("pretty-ms").default(duration, { verbose: true });
 }
 
 /**

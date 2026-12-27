@@ -1,4 +1,4 @@
-const { Colors } = require("discord.js");
+const { Colors, MessageFlags } = require("discord.js");
 
 const {
     InteractionHandler,
@@ -36,7 +36,7 @@ return interaction.reply({
               description: `Oops, I was not able to save the old avatar of this user, the old avatar was not archived. This can be for a number of reasons, but a likely reason is the old avatar was not cached by cloudflare in our region.`,
               color: Colors.Orange
             }],
-            ephemeral: true
+            flags: MessageFlags.Ephemeral
           });
 }
           interaction.reply({
@@ -46,7 +46,7 @@ return interaction.reply({
                 color: Colors.Orange,
                 image: { url: interaction.message.embeds.at(1).data.thumbnail.url }
             }],
-            ephemeral: true
+            flags: MessageFlags.Ephemeral
           });
         }
         else if (interaction.customId.endsWith('NEW')) {
@@ -57,7 +57,7 @@ return interaction.reply({
                   color: Colors.Orange,
                   image: { url: interaction.message.embeds.at(2).data.thumbnail.url }
               }],
-              ephemeral: true
+              flags: MessageFlags.Ephemeral
             });
           }
       }

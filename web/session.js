@@ -4,7 +4,7 @@
 // (same house, school, VPN, mobile carrier) could end up in someone else's session.
 // Sessions are now random tokens in an HttpOnly cookie, stored (hashed) in MongoDB so
 // they survive restarts and work across processes.
-const crypto = require("crypto");
+const crypto = require("node:crypto");
 const { Schema, model } = require("mongoose");
 const { dashboard, usesProdCollections } = require("../tools/config");
 const discord = require("./discord");

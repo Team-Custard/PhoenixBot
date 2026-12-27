@@ -2,12 +2,12 @@
 // time limit. A badly written regex can take minutes on the wrong text, and running it
 // on the bot's own thread would freeze every server in the cluster. If one takes too
 // long, the thread is replaced and that regex isn't used again until the bot restarts.
-const { Worker } = require("worker_threads");
+const { Worker } = require("node:worker_threads");
 
 const TIMEOUT = 100;
 
 const WORKER_CODE = `
-const { parentPort } = require("worker_threads");
+const { parentPort } = require("node:worker_threads");
 const cache = new Map();
 parentPort.on("message", ({ id, pattern, flags, text }) => {
   try {

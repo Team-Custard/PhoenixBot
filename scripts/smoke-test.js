@@ -5,8 +5,8 @@
 //   npm test
 //
 // Needs config.json to exist, but no tokens or database connection.
-const path = require("path");
-const fs = require("fs");
+const path = require("node:path");
+const fs = require("node:fs");
 
 const root = path.join(__dirname, "..");
 process.chdir(root);

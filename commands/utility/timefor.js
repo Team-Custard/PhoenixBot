@@ -8,7 +8,7 @@ const {
   ButtonStyle,
   MessageFlags,
 } = require("discord.js");
-const moment = require("moment-timezone");
+const { isTimeZone, timeIn, dateIn } = require("../../tools/timezones");
 const { PhoenixCommand } = require("../../tools/PhoenixCommand");
 const { emoji } = require("../../tools/errorReporter");
 const UserDB = require("../../tools/UserDB");
@@ -40,8 +40,9 @@ class TimeforCommand extends PhoenixCommand {
   async describe(user) {
     const prefs = await UserDB.findById(user.id).lean().cacheQuery();
     if (!prefs?.timezone) return { ok: false, text: `${emoji("error")} **${user.username}** does not have a timezone set.` };
-    const now = moment().tz(prefs.timezone);
-    return { ok: true, text: `**${user.username}**'s time is **${now.format("hh:mm:ss A")}** (${now.format("MM-DD-YYYY")}).` };
+    if (!isTimeZone(prefs.timezone)) return { ok: false, text: `${emoji("error")} **${user.username}**'s timezone (${prefs.timezone}) isn't one Phoenix knows.` };
+    const now = new Date();
+    return { ok: true, text: `**${user.username}**'s time is **${timeIn(now, prefs.timezone)}** (${dateIn(now, prefs.timezone)}).` };
   }
 
   async run(ctx, { user }) {

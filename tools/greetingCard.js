@@ -1,8 +1,8 @@
 // Welcome and goodbye cards: an image with the member's avatar and a few lines of
 // text (placeholders work in them), on the server's own background or Phoenix's.
 // Used by the welcomer listeners and by the dashboard's preview.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { render } = require("./placeholders");
 
 const CARD_DIR = path.join(__dirname, "../static/greetingcards");

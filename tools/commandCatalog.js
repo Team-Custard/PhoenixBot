@@ -1,8 +1,8 @@
 // The public command list on the website (/commands), built from the loaded
 // commands so it never goes out of date. The bot also writes it to data/commands.json
 // when it starts, for the website in dashboard-only mode (no commands loaded there).
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 const { container } = require("@sapphire/framework");
 const { PermissionsBitField } = require("discord.js");
 

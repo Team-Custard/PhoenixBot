@@ -1,3 +1,4 @@
+const { MessageFlags } = require("discord.js");
 const serverSettings = require("../tools/SettingsSchema");
 
 const {
@@ -29,7 +30,7 @@ class MenuHandler extends InteractionHandler {
         const roledb = serverdb.rolesMenu.find(r => r.id == mid);
         if (!roledb) return interaction.reply(`${this.container.emojis.error} The id \`${mid}\` is not found.`);
 
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const pickedroles = interaction.values;
         const curroles = interaction.member.roles.cache.map(r => r.id);

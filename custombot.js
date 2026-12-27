@@ -1,5 +1,5 @@
 const { PhoenixClient } = require("./tools/PhoenixClient");
-const fs = require("fs");
+const fs = require("node:fs");
 const clients = [];
 
 process.on(`message`, function(msg) {

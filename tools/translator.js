@@ -1,5 +1,5 @@
 const { Translate } = require("@google-cloud/translate").v2;
-const { Translator } = require("deepl-node");
+const { DeepLClient } = require("deepl-node");
 
 let google;
 let deepl;
@@ -10,7 +10,7 @@ function googleClient() {
 }
 
 function deeplClient() {
-  deepl ??= new Translator(process.env["deeplkey"], {
+  deepl ??= new DeepLClient(process.env["deeplkey"], {
     appInfo: { appName: "PhoenixBot", appVersion: "1.0.0" },
     maxRetries: 5,
     minTimeout: 10000,

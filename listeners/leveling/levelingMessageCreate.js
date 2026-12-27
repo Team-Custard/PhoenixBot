@@ -41,7 +41,7 @@ class LevelingMessageCreate extends Listener {
     let entry = await LevelMember.findOneAndUpdate(
       { guildId: message.guildId, userId: message.author.id },
       { $inc: { xp } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
     ).lean();
 
     let leveledUp = false;
@@ -50,7 +50,7 @@ class LevelingMessageCreate extends Listener {
       const updated = await LevelMember.findOneAndUpdate(
         { _id: entry._id, level: entry.level },
         { $set: { xp: 0 }, $inc: { level: 1 } },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
       if (updated) {
         entry = updated;
