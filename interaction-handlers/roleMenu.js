@@ -24,45 +24,46 @@ class MenuHandler extends InteractionHandler {
      * @param {import("discord.js").StringSelectMenuInteraction} interaction
      */
     async run(interaction) {
-        const mid = (interaction.customId.slice().trim().split('-'))[1];
+        const mid = interaction.customId.trim().split('-')[1];
 
         const serverdb = await serverSettings.findById(interaction.guild.id).cacheQuery();
-        const roledb = serverdb.rolesMenu.find(r => r.id == mid);
-        if (!roledb) return interaction.reply(`${this.container.emojis.error} The id \`${mid}\` is not found.`);
+        const roledb = serverdb?.rolesMenu?.find(r => r.id == mid);
+        if (!roledb) return interaction.reply({ content: `${this.container.emojis.error} This role menu doesn't exist anymore.`, flags: MessageFlags.Ephemeral });
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-        const pickedroles = interaction.values;
-        const curroles = interaction.member.roles.cache.map(r => r.id);
+        // Only roles that are in the menu now count. A message posted before the menu
+        // was changed can still offer a role that has since been taken out of it.
+        const menuRoles = new Set(roledb.roles.map(r => r.role));
+        const picked = interaction.values.filter(id => menuRoles.has(id));
+        const has = (id) => interaction.member.roles.cache.has(id);
 
+        let add;
+        let remove;
         if (roledb.menutype == 'multi') {
-            for (let i = 0; i < pickedroles.length; i++) {
-                if (curroles.includes(pickedroles.at(i))) {
-                    curroles.splice(curroles.indexOf(pickedroles.at(i)), 1);
-                }
-                else {
-                    curroles.push(pickedroles.at(i));
-                }
-            }
+            // Picking a role you have takes it away; picking one you don't gives it.
+            add = picked.filter(id => !has(id));
+            remove = picked.filter(id => has(id));
         }
         else {
-            const alreadypicked = curroles.includes(pickedroles[0]);
-            console.log(curroles);
-            for (let i = 0; i < curroles.length; i++) {
-                if (roledb.roles.find(r => r.role == curroles[i])) {
-                    console.log("Removing %d from curroles", curroles[i]);
-                    curroles.splice(i, 1);
-                }
-            }
-            if (!alreadypicked) curroles.push(pickedroles[0]);
-            console.log(curroles);
+            // One role at a time: picking your current role takes it away.
+            const choice = picked[0];
+            const alreadyPicked = choice && has(choice);
+            add = choice && !alreadyPicked ? [choice] : [];
+            remove = [...menuRoles].filter(id => has(id) && (alreadyPicked || id !== choice));
         }
 
-        await interaction.message.edit({ components: interaction.message.components });
+        // Resets the menu so the same option can be picked again.
+        await interaction.message.edit({ components: interaction.message.components }).catch(() => undefined);
 
-        interaction.member.roles.set(curroles, `Role menu`)
-        .then(() => interaction.followUp(`${this.container.emojis.success} Updated your roles successfully.`))
-        .catch((e) => interaction.followUp(`${this.container.emojis.error} Role assignment failed. ${e}`));
+        try {
+            if (remove.length) await interaction.member.roles.remove(remove, `Role menu`);
+            if (add.length) await interaction.member.roles.add(add, `Role menu`);
+            return interaction.followUp({ content: `${this.container.emojis.success} Updated your roles successfully.`, flags: MessageFlags.Ephemeral });
+        }
+        catch (e) {
+            return interaction.followUp({ content: `${this.container.emojis.error} Role assignment failed. ${e.message ?? e}`, flags: MessageFlags.Ephemeral });
+        }
     }
 }
 

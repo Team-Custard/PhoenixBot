@@ -23,7 +23,10 @@ router.get("/dash/login", async (req, res) => {
 router.get("/dash/redirect", (req, res) => res.redirect(beginLogin(res, "/dash")));
 
 router.get("/dash/logout", async (req, res) => {
-  await logout(req, res);
+  // Only log out when the link was opened on this site or typed in, so another site
+  // can't log people out by linking here. The dashboard itself logs out with a POST.
+  const site = req.get("Sec-Fetch-Site");
+  if (!site || site === "same-origin" || site === "none") await logout(req, res);
   res.redirect("/");
 });
 router.get("/dash/end", (req, res) => res.redirect("/dash/logout"));

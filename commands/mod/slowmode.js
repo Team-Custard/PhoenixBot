@@ -32,6 +32,9 @@ class SlowmodeCommand extends PhoenixCommand {
 
   async run(ctx, { time, channel }) {
     const target = channel ?? ctx.channel;
+    if (!ctx.memberCan(target, [PermissionFlagsBits.ManageChannels])) {
+      return ctx.reply(`${emoji("error")} You need **Manage Channels** in ${target} to change its slowmode.`);
+    }
     const slowmode = time === "0" || time === "off" ? 0 : require("ms")(time);
     if (typeof slowmode !== "number" || slowmode < 0 || slowmode > MAX_SLOWMODE) {
       return ctx.reply(`${emoji("error")} Invalid slowmode time.`);

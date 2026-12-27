@@ -56,7 +56,9 @@ class PhoenixClient extends SapphireClient {
       hmr: {
         enabled: settings.enableHmr,
       },
-      allowedMentions: { parse: ["everyone", "roles", "users"], repliedUser: false },
+      // @everyone, @here and role mentions only ping where a message allows it on purpose
+      // (members can get their own text into replies through tags, args and names).
+      allowedMentions: { parse: ["users"], repliedUser: false },
     });
     this.cluster = new ClusterClient(this);
     // discord.js waits out normal per-route limits by itself; a global limit means

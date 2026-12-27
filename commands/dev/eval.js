@@ -3,7 +3,10 @@ const { Colors } = require("discord.js");
 const { PermissionFlagsBits } = require("discord.js");
 
 function clean(text) {
+  // Output is posted in Discord, so the token and .env secrets are taken out first.
+  if (typeof text !== "string" && text !== undefined) text = require("node:util").inspect(text, { depth: 1 });
   if (typeof text === "string") {
+    text = require("../../tools/redact").redact(text);
     return text
       .replace(/`/g, "`" + String.fromCharCode(8203))
       .replace(/@/g, "@" + String.fromCharCode(8203));

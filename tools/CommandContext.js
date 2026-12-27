@@ -126,6 +126,17 @@ class CommandContext {
     return this.reply({ content: text, ephemeral: true, allowedMentions: { parse: [] } });
   }
 
+  /**
+   * Whether the member running the command has these permissions in a channel (for
+   * commands that act on a channel other than the one they're used in).
+   * @param {import("discord.js").GuildChannel} channel
+   * @param {bigint[]} permissions
+   */
+  memberCan(channel, permissions) {
+    if (!this.member || !channel?.permissionsFor) return false;
+    return channel.permissionsFor(this.member)?.has(permissions) ?? false;
+  }
+
   /** The slash command a prefix user should switch to, e.g. "</mod ban:123>". */
   slashMention() {
     const parts = this.command.slashPath(this.subcommand);

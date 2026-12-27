@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
 const { container } = require("@sapphire/framework");
-const { EmbedBuilder, Colors } = require("discord.js");
+const { EmbedBuilder, Colors, PermissionsBitField } = require("discord.js");
 const ServerSettings = require("../tools/SettingsSchema");
 const Case = require("../tools/models/Case");
 const LevelMember = require("../tools/models/LevelMember");
@@ -17,6 +17,7 @@ const { placeholderList, contextFrom, render, renderEmbed, buildMessage } = requ
 const discord = require("./discord");
 const { refreshGuilds, logout } = require("./session");
 const { recordAudit, listAudit } = require("./audit");
+const privilege = require("./privilege");
 
 const router = express.Router();
 const RANKCARD_DIR = path.join(__dirname, "../static/rankcards");
@@ -114,8 +115,47 @@ router.use("/guilds/:guildId", wrap(async (req, res, next) => {
     throw new ApiError(404, "Phoenix isn't in that server yet.", { error: "bot_not_in_guild", inviteUrl: discord.inviteUrl(guildId) });
   }
   req.guild = guild;
+  req.oauthGuild = entry;
   next();
 }));
+
+/**
+ * What the signed-in person may hand out in this server (see web/privilege.js).
+ * @param {import("express").Request} req
+ * @param {{ roles: Map<string, object> }} context From getGuildContext().
+ */
+async function actorOf(req, context) {
+  req.actor ??= await privilege.actorFor(req.params.guildId, req.oauthGuild, req.session.user.id, context.roles);
+  return req.actor;
+}
+
+/** Refuses posting in a channel the person couldn't post in themselves. */
+async function checkCanPost(req, context, channelId) {
+  const channel = context.channels.get(channelId);
+  const problem = channel && privilege.channelProblem(await actorOf(req, context), channel, req.params.guildId);
+  if (problem) throw new ApiError(403, problem, { field: "channel" });
+}
+
+/** Ids already saved in a page's fields that match `wanted` (also inside lists). */
+function savedIdsIn(fields, values, wanted) {
+  const found = new Set();
+  const add = (v) => (Array.isArray(v) ? v : [v]).forEach((id) => id && found.add(String(id)));
+  for (const field of fields) {
+    const value = values?.[field.key];
+    if (wanted(field)) add(value);
+    if (field.type === "list" && Array.isArray(value)) {
+      for (const sub of field.fields ?? []) {
+        if (wanted(sub)) value.forEach((row) => add(row?.[sub.key]));
+      }
+    }
+  }
+  return found;
+}
+
+/** Roles already set up to be handed out on a page. */
+const assignableRolesIn = (fields, values) => savedIdsIn(fields, values, (f) => f.assignable && (f.type === "role" || f.type === "roles"));
+/** Channels Phoenix already posts members' messages in for a page. */
+const postingChannelsIn = (fields, values) => savedIdsIn(fields, values, (f) => f.posts && f.type === "channel");
 
 // ---------------------------------------------------------------------------
 // Server data
@@ -181,12 +221,23 @@ function profileOf(guildId, member, savedBio = null) {
 
 let commandListCache = null;
 /** Names of commands that can be disabled or granted (everything except developer commands). */
+/** Permission names ("BanMembers") for a command's permissions, so the list stays plain JSON. */
+function permissionNames(bits) {
+  if (!bits?.length) return [];
+  try {
+    return new PermissionsBitField(bits).toArray();
+  }
+  catch {
+    return [];
+  }
+}
+
 function commandList() {
   const store = container.stores?.get("commands");
   if (store?.size) {
     return [...store.values()]
       .filter((c) => c.category !== "dev" && !c.isSlashGroup)
-      .map((c) => ({ name: c.name, description: c.description, category: c.category ?? "general" }))
+      .map((c) => ({ name: c.name, description: c.description, category: c.category ?? "general", permissions: permissionNames(c.options?.suggestedUserPermissions) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
   // Dashboard-only mode has no bot client, so read the names from the command files.
@@ -200,7 +251,9 @@ function commandList() {
       const source = fs.readFileSync(path.join(root, category.name, file), "utf8");
       const name = source.match(/name:\s*"([\w-]+)"/)?.[1];
       const description = source.match(/description:\s*"([^"]+)"/)?.[1] ?? "";
-      if (name) found.push({ name, description, category: category.name });
+      const permissionList = source.match(/suggestedUserPermissions:\s*\[([^\]]*)\]/)?.[1] ?? "";
+      const permissions = [...permissionList.matchAll(/PermissionFlagsBits\.(\w+)/g)].map((m) => m[1]);
+      if (name) found.push({ name, description, category: category.name, permissions });
     }
   }
   commandListCache = found.sort((a, b) => a.name.localeCompare(b.name));
@@ -393,6 +446,11 @@ function validateField(field, value, ctx, label = field.label) {
       const channel = ctx.channels.get(String(value));
       if (!channel) fail("that channel doesn't exist anymore.");
       if (field.channelTypes && !field.channelTypes.includes(channel.type)) fail(`#${channel.name} can't be used here.`);
+      // Phoenix doesn't post messages for someone where they couldn't post themselves.
+      if (field.posts && ctx.actor && !ctx.knownChannels?.has(channel.id)) {
+        const problem = privilege.channelProblem(ctx.actor, channel, ctx.guildId);
+        if (problem) fail(problem);
+      }
       return channel.id;
     }
     case "channels": {
@@ -409,6 +467,12 @@ function validateField(field, value, ctx, label = field.label) {
       if (!role || role.id === ctx.guildId) fail("that role doesn't exist anymore.");
       if (field.assignable && (role.managed || role.position >= ctx.botTopPosition)) {
         fail(`Phoenix can't give out @${role.name}. Move Phoenix's role above it in Server Settings → Roles.`);
+      }
+      // Nobody can use Phoenix to hand out a role they couldn't give out in Discord.
+      // Roles that were already set up here can stay.
+      if (field.assignable && ctx.actor && !ctx.knownRoles?.has(role.id)) {
+        const problem = privilege.roleProblem(ctx.actor, role);
+        if (problem) fail(problem);
       }
       return role.id;
     }
@@ -523,6 +587,27 @@ function validateField(field, value, ctx, label = field.label) {
 const needsMuteRole = (duration) => !duration || duration > 28 * 86_400_000;
 
 /** Extra rules that involve more than one field. */
+/** The permissions a command asks for (any one is enough), or null for an unknown command. */
+function commandPermissions(name) {
+  return commandList().find((c) => c.name === name)?.permissions ?? null;
+}
+
+/**
+ * Permission overrides let a role use commands without their usual permission. Only
+ * commands the person could use themselves can be newly granted.
+ */
+function checkOverrideGrants(clean, before, actor) {
+  if (!("permissionOverrides" in clean) || !actor || actor.unrestricted) return;
+  const had = new Set((before.permissionOverrides ?? []).flatMap((o) => (o.grant ?? []).map((name) => `${o.role_id}:${name}`)));
+  for (const override of clean.permissionOverrides ?? []) {
+    for (const name of override.grant ?? []) {
+      if (had.has(`${override.role_id}:${name}`)) continue;
+      const problem = privilege.commandProblem(actor, name, commandPermissions(name));
+      if (problem) throw new ApiError(403, problem, { field: "permissionOverrides" });
+    }
+  }
+}
+
 function checkSection(sectionId, values, doc) {
   const get = (key) => (key in values ? values[key] : doc.get(key));
   if (sectionId === "moderation") {
@@ -618,7 +703,8 @@ router.patch("/guilds/:guildId/settings/:section", wrap(async (req, res) => {
     discord.hasPremium(guildId),
   ]);
   const before = settingsValues(doc);
-  const ctx = { ...context, guildId, commands: commandList(), automodRules, embedNames: (doc.embeds ?? []).map((e) => e.name), premium, limits: limitsFor(premium), current: before };
+  const actor = await actorOf(req, context);
+  const ctx = { ...context, guildId, commands: commandList(), automodRules, embedNames: (doc.embeds ?? []).map((e) => e.name), premium, limits: limitsFor(premium), current: before, actor, knownRoles: assignableRolesIn(section.fields, before), knownChannels: postingChannelsIn(section.fields, before) };
 
   const clean = {};
   for (const [key, value] of Object.entries(input)) {
@@ -627,6 +713,7 @@ router.patch("/guilds/:guildId/settings/:section", wrap(async (req, res) => {
     clean[key] = validateField(field, value, ctx);
   }
   checkSection(section.id, clean, doc);
+  checkOverrideGrants(clean, before, actor);
 
   for (const [key, value] of Object.entries(clean)) doc.set(key, value);
   // Saving the document (not updateOne) also clears the bot's Redis query cache.
@@ -665,7 +752,8 @@ router.put("/guilds/:guildId/rolemenus", wrap(async (req, res) => {
     throw new ApiError(400, limitMessage("roleMenus", premium));
   }
 
-  const ctx = { ...context, guildId };
+  const knownRoles = new Set((doc.rolesMenu ?? []).flatMap((m) => (m.roles ?? []).map((r) => r.role)));
+  const ctx = { ...context, guildId, actor: await actorOf(req, context), knownRoles };
   const existingIds = new Set((doc.rolesMenu ?? []).map((m) => m.id));
   const usedIds = new Set();
   const clean = menus.map((menu, index) => {
@@ -709,6 +797,7 @@ router.post("/guilds/:guildId/rolemenus/:menuId/post", wrap(async (req, res) => 
   const ctx = { ...context, guildId };
   const channelId = validateField({ key: "channel", type: "channel", channelTypes: [0, 5], required: true }, req.body?.channelId, ctx, "Channel");
   const content = validateField({ key: "content", type: "textarea", max: 2000 }, req.body?.content, ctx, "Message") || `Pick your roles from **${menu.name}** below.`;
+  await checkCanPost(req, context, channelId);
 
   const options = menu.roles
     .map((item) => ({ item, role: context.roles.get(item.role) }))
@@ -749,6 +838,7 @@ router.post("/guilds/:guildId/verification/post", wrap(async (req, res) => {
   const label = validateField({ key: "label", type: "text", max: 80 }, req.body?.label, ctx, "Button text") || "Verify";
   const emojiText = validateField({ key: "emoji", type: "emoji" }, req.body?.emoji, ctx, "Button emoji");
   const buttonEmoji = emojiText ? parseEmoji(emojiText) : undefined;
+  await checkCanPost(req, context, channelId);
   // Server placeholders are filled in. There's no member yet, so member ones come out empty.
   const fill = contextFrom({ guild: req.guild, channel: context.channels.get(channelId) });
   const text = render(doc.verification.messageText || "Press the button below to verify and get access to the server.", fill);
@@ -780,6 +870,7 @@ router.post("/guilds/:guildId/honeypot/warning", wrap(async (req, res) => {
   const honeypot = doc.automod?.honeypot;
   if (!honeypot?.channel) throw new ApiError(400, "Pick and save a honeypot channel first.");
   const context = await getGuildContext(req.params.guildId);
+  await checkCanPost(req, context, honeypot.channel);
   // Server placeholders are filled in; nobody in particular is the member here.
   const fill = contextFrom({ guild: req.guild, channel: context.channels.get(honeypot.channel) });
   // With a saved embed, the warning text (if any) goes above it. Without one, the
@@ -976,6 +1067,7 @@ router.post("/guilds/:guildId/embeds/send", wrap(async (req, res) => {
   const channelId = validateField({ key: "channel", type: "channel", channelTypes: [0, 5], required: true }, req.body?.channelId, ctx, "Channel");
   const content = validateField({ key: "content", type: "textarea", max: 2000 }, req.body?.content, ctx, "Message");
   const data = cleanEmbed(req.body?.data);
+  await checkCanPost(req, context, channelId);
 
   // Placeholders are filled in with you (the person sending it) as the member.
   const user = req.session.user;

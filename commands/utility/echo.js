@@ -36,7 +36,15 @@ class EchoCommand extends PhoenixCommand {
       return ctx.error(`${emoji("error")} In order to use the echo command, you must set a command logging channel first (on the dashboard) so you'd know who is talking through the bot.`);
     }
     const target = channel ?? ctx.channel;
-    await target.send(await parse(text, ctx.member));
+    // The bot only says what the member could have said in that channel themselves.
+    if (!ctx.memberCan(target, [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
+      return ctx.error(`${emoji("error")} You can't send messages in ${target}, so Phoenix won't either.`);
+    }
+    const canPingEveryone = ctx.memberCan(target, [PermissionFlagsBits.MentionEveryone]);
+    await target.send({
+      content: await parse(text, ctx.member),
+      allowedMentions: canPingEveryone ? { parse: ["everyone", "roles", "users"] } : { parse: ["users"] },
+    });
     if (ctx.isSlash) return ctx.reply({ content: `${emoji("success")} Successfully sent the message.`, ephemeral: true });
     return undefined;
   }

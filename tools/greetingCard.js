@@ -59,13 +59,21 @@ function fitText(ctx, text, maxWidth, weight, size, minSize) {
   return `${cut.trimEnd()}…`;
 }
 
+// Avatars only ever come from Discord's CDN; anything else isn't fetched.
+const AVATAR_HOSTS = new Set(["cdn.discordapp.com", "media.discordapp.net"]);
+const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
+
 async function loadRemoteImage(url) {
   if (!url) return null;
   const { loadImage } = require("@napi-rs/canvas");
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
-    if (!response.ok) return null;
-    return await loadImage(Buffer.from(await response.arrayBuffer()));
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || !AVATAR_HOSTS.has(parsed.hostname)) return null;
+    const response = await fetch(parsed, { signal: AbortSignal.timeout(8_000), redirect: "error" });
+    if (!response.ok || Number(response.headers.get("content-length")) > MAX_AVATAR_BYTES) return null;
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > MAX_AVATAR_BYTES) return null;
+    return await loadImage(buffer);
   }
   catch {
     return null;
